@@ -36,7 +36,7 @@
 	# nothing that identifies a person: no cookies, no scripts, no IP addresses, and only the host of
 	# the referring site. Files, the API and the banner page are left out. 90 days are kept, then the
 	# oldest are deleted. deploy/lightsail/traffic-report.py reads it.
-	@untracked path /_astro/* /assets/* /banner/* /api/* /admin /admin/* /favicon.ico /apple-touch-icon.png /robots.txt /sitemap.xml /.well-known/*
+	@untracked path /_astro/* /assets/* /banner/* /api/* /admin /admin/* /mail /mail/* /favicon.ico /apple-touch-icon.png /robots.txt /sitemap.xml /.well-known/*
 	log_skip @untracked
 	log {
 		output file /var/log/caddy/vhwpt-visits.log {
@@ -95,6 +95,48 @@
 	redir @old / 301
 	@shop path /shop /shop/* /cart /cart/* /checkout /checkout/* /my-account /my-account/*
 	respond @shop 410
+
+	# Bruce's webmail login (SnappyMail with Cloudflare Turnstile, signing in to Purelymail) at
+	# www.vhwpt.com/mail/. The app is deployed by the webmail repo (JAAH923/webmail, sites/vhwpt):
+	# /srv/sites/webmail-vhwpt/pathroot/mail is a symlink to its install, so PHP sees /mail/index.php.
+	# Its Turnstile keys live on the server in /srv/sites/webmail-vhwpt/data/turnstile.env, not here.
+	# Only on www.vhwpt.com over HTTPS; the plain-http test address answers 404. When mail.vhwpt.com
+	# points here, the webmail repo adds that host's own block, and this path can redirect to it.
+	@mailBare {
+		path /mail
+		host www.vhwpt.com
+	}
+	redir @mailBare /mail/ 308
+	@mail {
+		path /mail/*
+		host www.vhwpt.com
+	}
+	handle @mail {
+		root * /srv/sites/webmail-vhwpt/pathroot
+		# The app's PHP source and settings, and its data folder, are never served. A regexp, because a
+		# path matcher's * in the middle stops at the next slash.
+		@mailHidden path_regexp ^/mail/(data(/|$)|snappymail/v/[^/]+/app/|include\.php$|_include\.php$|README\.md$)
+		respond @mailHidden 404
+		header {
+			Strict-Transport-Security "max-age=31536000"
+			Referrer-Policy no-referrer
+			X-Robots-Tag "noindex, nofollow"
+		}
+		request_body {
+			max_size 30MB
+		}
+		@mailFavicon path /mail/favicon.ico
+		rewrite @mailFavicon /mail/favicon.png
+		php_fastcgi unix//run/php/php8.3-fpm.sock {
+			env REMOTE_ADDR {client_ip}
+		}
+		file_server
+	}
+	@mailElsewhere {
+		path /mail /mail/*
+		not host www.vhwpt.com
+	}
+	respond @mailElsewhere 404
 
 	# Bruce's admin area (vhwpt.com/admin): his sign-ups list and other private pages, behind one
 	# password (see the vhwpt_admin_area snippet above). Only over HTTPS on www.vhwpt.com; the plain-http

@@ -285,3 +285,15 @@ email has a new home. To roll back the website, point the A records back at 108.
    Update `CLAUDE.md` ("Merges to `main` deploy by themselves") to the real deploy step.
    Once the new site has run for a while, take a full cPanel backup (files and database)
    before anyone cancels the old hosting.
+
+## Webmail at /mail
+
+https://www.vhwpt.com/mail/ is Bruce's email login (SnappyMail with Cloudflare Turnstile, signing in to
+Purelymail). The app itself is deployed by the webmail repo (`JAAH923/webmail`, `./deploy.sh vhwpt --stage live`)
+into `/srv/sites/webmail-vhwpt/`; this repo only routes the path (`handle @mail` in `sites/vhwpt.caddy`). The
+Turnstile keys are on the server in `/srv/sites/webmail-vhwpt/data/turnstile.env`, not in either repo. `/mail`
+redirects to `/mail/`; the plain-http test address answers 404 for it; the app's source (`snappymail/v/*/app/`),
+`include.php` and any `data` path answer 404.
+
+When Brendan points `mail.vhwpt.com` at this server, the webmail repo adds a `mail.vhwpt.com` block
+(`CADDY_LIVE_MANAGED=1`) and this path can then redirect to `https://mail.vhwpt.com/`.
