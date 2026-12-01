@@ -36,7 +36,7 @@
 	# nothing that identifies a person: no cookies, no scripts, no IP addresses, and only the host of
 	# the referring site. Files, the API and the banner page are left out. 90 days are kept, then the
 	# oldest are deleted. deploy/lightsail/traffic-report.py reads it.
-	@untracked path /_astro/* /assets/* /banner/* /api/* /admin /admin/* /mail /mail/* /favicon.ico /apple-touch-icon.png /robots.txt /sitemap.xml /.well-known/*
+	@untracked path /_astro/* /assets/* /banner/* /api/* /admin /admin/* /mail /mail/* /claude /claude/* /favicon.ico /apple-touch-icon.png /robots.txt /sitemap.xml /.well-known/*
 	log_skip @untracked
 	log {
 		output file /var/log/caddy/vhwpt-visits.log {
@@ -153,6 +153,34 @@
 		not host www.vhwpt.com
 	}
 	respond @adminElsewhere 404
+
+	# Bruce's Claude mail connector (JAAH923/mail-lite): the setup guide at www.vhwpt.com/claude/, its
+	# sign-in and manage pages, the connector itself at /claude/mcp, and the two sign-in discovery
+	# documents Claude reads under /.well-known/. The app listens on 127.0.0.1:8471 (systemd unit
+	# mail-lite). X-Forwarded-For is the visitor alone: the app limits password tries per visitor. The
+	# site-wide header block below runs last (it is deferred because it removes Server), so its
+	# X-Frame-Options and Referrer-Policy replace the app's, one value each. Both still suit these pages:
+	# same-origin form posts carry their Origin, and the app's CSP (frame-ancestors 'none') blocks framing.
+	# Only on www.vhwpt.com over HTTPS; the plain-http test address answers 404.
+	@claude {
+		path /claude /claude/* /.well-known/oauth-authorization-server/claude /.well-known/oauth-protected-resource/claude/mcp
+		host www.vhwpt.com
+	}
+	handle @claude {
+		# The app sends its own noindex.
+		header Strict-Transport-Security "max-age=31536000"
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy 127.0.0.1:8471 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+	@claudeElsewhere {
+		path /claude /claude/*
+		not host www.vhwpt.com
+	}
+	respond @claudeElsewhere 404
 
 	# Only the booking form and the event sign-up run PHP. Any other .php path, and files that are not for the
 	# public, answer 404 rather than being sent as text.
