@@ -167,10 +167,8 @@
 		host www.vhwpt.com
 	}
 	handle @claude {
-		header {
-			Strict-Transport-Security "max-age=31536000"
-			X-Robots-Tag "noindex, nofollow"
-		}
+		# The app sends its own noindex.
+		header Strict-Transport-Security "max-age=31536000"
 		request_body {
 			max_size 64KB
 		}
