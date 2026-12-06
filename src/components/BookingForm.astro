@@ -54,6 +54,10 @@ const sources = [
   { id: "other", label: "Something else" },
 ];
 const ptGroup = groups.find((g) => g.id === "pt")!.label;
+// Cloudflare Turnstile's public site key (the same widget as Bruce's webmail login at /mail). It is
+// public by design; the secret lives only on the server in private/vhwpt-contact.php. Most people
+// never see a puzzle ("interaction-only"); the check runs quietly while they answer.
+const turnstileSiteKey = "0x4AAAAAAGPCZILv7MjdIP4r";
 ---
 
 <dialog class="ask" id="ask" aria-labelledby="q1" data-autoopen={autoOpen ? "1" : undefined}>
@@ -63,7 +67,7 @@ const ptGroup = groups.find((g) => g.id === "pt")!.label;
     method="post"
     action={withBase("/api/inquiry.php")}
     novalidate
-    data-turnstile=""
+    data-turnstile={turnstileSiteKey}
     data-failed={`That didn’t go through. Please call ${practice.phone} or email ${practice.email}.`}
   >
     <div class="askbar" aria-hidden="true"><i id="askprogress"></i></div>
@@ -202,7 +206,11 @@ const ptGroup = groups.find((g) => g.id === "pt")!.label;
           action: "inquiry",
           callback: (tok: string) => { captcha = tok; next.disabled = !valid(steps[i]); },
           "expired-callback": () => { captcha = ""; next.disabled = !valid(steps[i]); },
-          "error-callback": () => { captcha = ""; },
+          "error-callback": () => {
+            captcha = "";
+            err.textContent = failed;
+            err.hidden = false;
+          },
         });
       };
       const sc = document.createElement("script");
