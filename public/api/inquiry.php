@@ -93,10 +93,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $in = $isJson ? (json_decode((string) file_get_contents('php://input'), true) ?: []) : $_POST;
 
-// Bots: a hidden field people never see, and a form filled faster than a person can read it.
-// Both get a quiet "ok" so they learn nothing.
+// Bots: a hidden field people never see, a form filled faster than a person can read seven
+// questions, and a post that did not come from the form's script at all (it sends how long the
+// form was open as `t`; the form only works with JavaScript, so a real visitor always sends it).
+// All get a quiet "ok" so they learn nothing.
 if (clean($in['website'] ?? '', 200) !== '') finish(true, '', 200, $isJson);
-if (isset($in['t']) && (int) $in['t'] > 0 && (int) $in['t'] < 4000) finish(true, '', 200, $isJson);
+if (!$isJson || !isset($in['t']) || (int) $in['t'] < 8000) finish(true, '', 200, $isJson);
 
 // At most 5 requests an hour from one address.
 $ip   = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
@@ -142,6 +144,34 @@ if ($booking === '' || $name === '' || ($email === '' && !$phoneOk)) {
   finish(false, 'A few answers are missing. Please check what you are booking, your name, and a phone number or email.', 400, $isJson);
 }
 
+// Sales pitches: vendors use the form to sell to Bruce (Bruce, 2026-12-05). They are still saved
+// and emailed, so a real request is never lost, but the subject says "Likely sales pitch" so real
+// patient requests stand out in info@. A link, or two or more selling words, marks a pitch.
+function pitchScore(string $note, string $who): int {
+  $t = mb_strtolower($note . ' ' . $who);
+  $score = preg_match('~https?://|www\.|\.(com|net|io|co|org)\b~u', mb_strtolower($note)) ? 2 : 0;
+  $words = ['seo', 'google ranking', 'first page of google', 'ranking', 'marketing', 'leads', 'lead generation',
+    'more patients', 'new patients', 'grow your', 'your business', 'your practice', 'your website', 'web design',
+    'website design', 'social media manag', 'advertis', 'campaign', 'agency', 'partnership', 'partner with',
+    'collaborat', 'our offer', 'special offer', 'pricing', 'free trial', 'a demo', 'software', 'billing', 'credentialing',
+    'virtual assistant', 'outsourc', 'lead gen', 'visibility', 'audit', 'funding', 'working capital', 'merchant', 'more reviews', 'reputation', 'backlink',
+    'traffic', 'b2b', 'quick call', 'schedule a call', '15 minutes', '15-minute', 'unsubscribe', 'opt out',
+    'founder', 'our company', 'services to', 'we help', 'we specialize', 'i help', 'our team'];
+  foreach ($words as $w) if (str_contains($t, $w)) $score++;
+  return $score;
+}
+// The real form only shows the services of the group picked first (PT: rehab and balance), so a
+// PT booking that also ticks wellness services, or the other way round, did not come from a
+// person using the form. All three pitches so far ticked every box.
+$ptOnly = ['Rehabilitation & Recovery', 'Balance & Fall Prevention'];
+$crossed = false;
+foreach ($chosen as $l) {
+  if ($l === 'Not sure yet') continue;
+  if (($in['booking'] ?? '') === 'pt' && !in_array($l, $ptOnly, true)) $crossed = true;
+  if (($in['booking'] ?? '') === 'wellness' && in_array($l, $ptOnly, true)) $crossed = true;
+}
+$pitch = $crossed || pitchScore($note, $name . ' ' . $email) >= 2;
+
 $rows = [
   'Booking'        => $booking,
   'Help with'      => $chosen ? implode(', ', $chosen) : '(not answered)',
@@ -158,11 +188,12 @@ $rows = [
 // Keep a private copy first, so a request survives even if the email does not go out.
 if (!is_dir($private)) @mkdir($private, 0700, true);
 $log = $private . '/vhwpt-inquiries.jsonl';
-$entry = ['at' => gmdate('c'), 'answers' => $rows, 'emailed' => null];
+$entry = ['at' => gmdate('c'), 'answers' => $rows, 'pitch' => $pitch, 'emailed' => null];
 
-$subject = 'Booking request from ' . $name . ': ' . $booking;
+$subject = ($pitch ? 'Likely sales pitch, not a patient: ' : 'Booking request from ') . $name . ': ' . $booking;
 $replyHint = $email !== '' ? 'Reply to this email to answer ' . $name . ' directly.' : $name . ' left no email; call them back.';
 $text = "A new booking request from vhwpt.com. $replyHint\n\n";
+if ($pitch) $text = "This looks like a sales pitch (a link or selling words in it). Check it before calling back.\n\n" . $text;
 $html = '<div style="font-family:-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;color:#18181b;line-height:1.5;font-size:15px">'
       . '<p style="margin:0 0 16px;color:#52525b">A new booking request from vhwpt.com. ' . htmlspecialchars($replyHint) . '</p>';
 foreach ($rows as $k => $v) {
