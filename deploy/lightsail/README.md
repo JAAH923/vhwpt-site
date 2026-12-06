@@ -297,3 +297,17 @@ redirects to `/mail/`; the plain-http test address answers 404 for it; the app's
 
 When Brendan points `mail.vhwpt.com` at this server, the webmail repo adds a `mail.vhwpt.com` block
 (`CADDY_LIVE_MANAGED=1`) and this path can then redirect to `https://mail.vhwpt.com/`.
+
+## Claude mail connector at /claude
+
+https://www.vhwpt.com/claude/ is the setup guide for Bruce's Claude connector, and
+`https://www.vhwpt.com/claude/mcp` is the address he adds in Claude (Settings → Connectors → Add custom
+connector). He signs in there with his own email and password; Claude can then search and read his mail
+and nothing else. The app is `JAAH923/mail-lite`, deployed from that repo (`deploy/deploy.sh vhwpt`) into
+`/srv/apps/mail-lite/` and run by the `mail-lite` systemd unit on 127.0.0.1:8471. Its settings are in
+`/srv/apps/mail-lite/mail-lite.env` (root, 0600) and its sealed connections in `/var/lib/mail-lite`.
+
+This repo only routes it (`handle @claude` in `sites/vhwpt.caddy`): `/claude/*` plus the two sign-in
+discovery documents Claude reads, `/.well-known/oauth-authorization-server/claude` and
+`/.well-known/oauth-protected-resource/claude/mcp`. The visit log skips `/claude`. The plain-http test
+address answers 404 for it.
