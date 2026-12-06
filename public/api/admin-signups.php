@@ -1,30 +1,33 @@
 <?php
-// vhwpt.com/admin/signups: Bruce's list of event and class sign-ups, behind the admin password.
+// admin.vhwpt.com/admin/signups: Bruce's list of event and class sign-ups, behind the admin sign-in.
 //
-// Caddy serves this only under /admin/ (deploy/lightsail/sites/vhwpt.caddy), after its password
-// check, and passes the signed-in user as ADMIN_USER. Anything else, including a direct request
-// for /api/admin-signups.php, gets a 404 here too, so the list can never show without the password.
+// Caddy serves this only under /admin/ on admin.vhwpt.com (deploy/lightsail/sites/vhwpt.caddy), after
+// its sign-in check (admin-auth.php). This file checks the sign-in cookie again itself, and anything
+// else, including a direct request for /api/admin-signups.php, gets a 404, so the list can never show
+// without signing in.
 //
 // Reads private/vhwpt-signups.sqlite (written by event.php). Read only: nothing here changes a row.
 // /admin/signups shows a table; /admin/signups.csv downloads the same rows. Filters: ?event=,
 // ?form=, and ?tests=1 to include test rows.
 declare(strict_types=1);
+require __DIR__ . '/admin-lib.php';
 
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow');
 
 $uri = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
-if ((string) getenv('ADMIN_USER') === '' || !str_starts_with($uri, '/admin/')) {
+if (!str_starts_with($uri, '/admin/')) {
   http_response_code(404);
   exit;
 }
-
-$private = dirname(__DIR__, 2) . '/private';
-foreach ([2, 3] as $up) {
-  if (is_dir(dirname(__DIR__, $up) . '/private')) { $private = dirname(__DIR__, $up) . '/private'; break; }
+if (admin_user() === null) {
+  if (str_ends_with($uri, '.csv')) { http_response_code(401); exit; }
+  header('Location: /login?next=' . rawurlencode(admin_safe_next((string) ($_SERVER['REQUEST_URI'] ?? ''))), true, 302);
+  exit;
 }
-$file = $private . '/vhwpt-signups.sqlite';
+
+$file = admin_private_dir() . '/vhwpt-signups.sqlite';
 
 $h = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES);
 $FORMS = ['class' => 'Class sign-up', 'people' => 'Event: clients', 'pros' => 'Event: partners'];
@@ -117,6 +120,7 @@ $coming = count(array_filter($flat, fn($f) => $f['Coming'] === 'Yes'));
   header, main { padding: 20px 16px; max-width: 1400px; margin: 0 auto; }
   a { color: var(--ink); }
   .crumb { font-size: 14px; color: var(--grey); }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   h1 { font-size: 30px; margin: 4px 0 12px; }
   form.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   select, .btn { font: inherit; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--hair); background: #fff; color: var(--ink); text-decoration: none; }
@@ -135,7 +139,7 @@ $coming = count(array_filter($flat, fn($f) => $f['Coming'] === 'Yes'));
 </head>
 <body>
 <header>
-  <a class="crumb" href="/admin/">Admin</a>
+  <div class="topbar"><a class="crumb" href="/admin/">Admin</a> <a class="btn" href="/logout">Sign out</a></div>
   <h1>Sign-ups</h1>
   <form class="filters" method="get" action="/admin/signups">
     <select name="event" onchange="this.form.submit()" aria-label="Event">
