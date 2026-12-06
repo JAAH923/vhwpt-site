@@ -1,26 +1,25 @@
 # vhwpt.com on Bruce's Lightsail server: the Astro build in /srv/sites/vhwpt/current plus the
 # booking form's PHP endpoint. Source: deploy/lightsail/sites/vhwpt.caddy in the vhwpt-site repo.
 
-# The admin area itself, shared by www.vhwpt.com/admin and admin.vhwpt.com (both stay in service;
-# see "Admin area" in README.md). One password for both: the hash is NOT in this repo, it lives on
-# the server in /etc/caddy/private/vhwpt-admin-auth.caddy, one block like
-#     basic_auth {
-#         bruce <hash from `caddy hash-password`>
-#     }
-# If that file is missing, Caddy refuses the whole config, so the area can't be served open.
-# The pages use root-relative addresses (/admin/signups, /assets/...), so they work unchanged
-# whether the host is www.vhwpt.com or admin.vhwpt.com. No cookies or sessions are involved: the
-# browser keeps the password per host.
+# The admin area itself (admin.vhwpt.com/admin/...). Bruce signs in on a page, admin.vhwpt.com/login
+# (public/api/admin-auth.php), which sets a signed cookie for 12 hours. Before every admin page and the
+# CSV, forward_auth asks admin-auth.php whether that cookie is good: if it is, the page is served; if
+# not, PHP's answer (a redirect to /login, or 401 for the CSV) goes straight back to the browser.
+# The password hash is NOT in this repo: it lives on the server in
+# /srv/sites/vhwpt/private/vhwpt-admin-users.json, readable only by PHP (see README.md, "Admin area").
 (vhwpt_admin_area) {
-	import /etc/caddy/private/vhwpt-admin-auth.caddy
 	header Cache-Control "no-store"
 	header X-Robots-Tag "noindex, nofollow"
+	forward_auth unix//run/php/php8.3-fpm.sock {
+		uri /api/admin-auth.php?check=1
+		transport fastcgi {
+			split .php
+		}
+	}
 	@adminSignups path /admin/signups /admin/signups/ /admin/signups.csv
 	handle @adminSignups {
 		rewrite * /api/admin-signups.php
-		php_fastcgi unix//run/php/php8.3-fpm.sock {
-			env ADMIN_USER {http.auth.user.id}
-		}
+		php_fastcgi unix//run/php/php8.3-fpm.sock
 	}
 	handle {
 		file_server
@@ -138,16 +137,13 @@
 	}
 	respond @mailElsewhere 404
 
-	# Bruce's admin area (vhwpt.com/admin): his sign-ups list and other private pages, behind one
-	# password (see the vhwpt_admin_area snippet above). Only over HTTPS on www.vhwpt.com; the plain-http
-	# test address answers 404. This path stays in service alongside admin.vhwpt.com; it does not redirect.
+	# Bruce's admin area moved to admin.vhwpt.com (its own sign-in page). Old links and bookmarks to
+	# www.vhwpt.com/admin/... go to the same page there. 302, so the move can still change.
 	@admin {
 		path /admin /admin/*
 		host www.vhwpt.com
 	}
-	handle @admin {
-		import vhwpt_admin_area
-	}
+	redir @admin https://admin.vhwpt.com{uri} 302
 	@adminElsewhere {
 		path /admin /admin/*
 		not host www.vhwpt.com
@@ -226,7 +222,7 @@ vhwpt.com {
 	redir https://www.vhwpt.com{uri} 308
 }
 
-# admin.vhwpt.com: the same admin area on its own address. Needs an A record for admin in Cloudflare
+# admin.vhwpt.com: Bruce's admin area and its sign-in page. Needs an A record for admin in Cloudflare
 # (proxied, orange cloud) pointing at 3.226.58.165. The certificate is the same Origin Certificate as
 # above (it covers *.vhwpt.com), so Caddy does no ACME and nothing here depends on DNS being live; the
 # block just receives no traffic until the record exists. Cloudflare's own certificate faces visitors.
@@ -237,8 +233,9 @@ admin.vhwpt.com {
 	encode zstd gzip
 
 	# Separate from the visit log (which keeps no IP addresses): fail2ban reads this one to find
-	# repeated wrong passwords. It keeps the visitor's IP, the page and the result. The password
-	# itself is never written (Caddy replaces the Authorization header with REDACTED). One week kept.
+	# repeated wrong passwords (a POST to /login answered 401 or 429). It keeps the visitor's IP, the
+	# page and the result. The password is in the form body, which is never logged; Caddy also redacts
+	# the Cookie header. One week kept.
 	log {
 		output file /var/log/caddy/vhwpt-admin.log {
 			mode 640
@@ -261,6 +258,18 @@ admin.vhwpt.com {
 	handle @banned {
 		header Retry-After 3600
 		respond "Too many wrong passwords from this address. Try again in an hour." 429
+	}
+
+	# The sign-in page and sign-out (public/api/admin-auth.php). REMOTE_ADDR is the real visitor, so
+	# wrong passwords are counted per visitor.
+	@auth path /login /logout
+	handle @auth {
+		header Cache-Control "no-store"
+		header X-Robots-Tag "noindex, nofollow"
+		rewrite * /api/admin-auth.php
+		php_fastcgi unix//run/php/php8.3-fpm.sock {
+			env REMOTE_ADDR {client_ip}
+		}
 	}
 
 	@adminPaths path /admin /admin/*

@@ -87,21 +87,38 @@ wording; `consent_text` keeps what each person actually ticked.
 
 ## Admin area
 
-**https://www.vhwpt.com/admin** is Bruce's private area, behind one password (Caddy `basic_auth`,
-user `bruce`). Today it links to **/admin/signups**, every event and class sign-up from the database
-above, filterable by event, with a CSV download for Excel (`public/api/admin-signups.php`, read
-only). It only works over HTTPS on www.vhwpt.com; the test address answers 404.
+**https://admin.vhwpt.com** is Bruce's private area. He signs in on a page,
+**admin.vhwpt.com/login** (user `bruce`), and stays signed in for 12 hours on that browser. The area
+links to **/admin/signups**, every event and class sign-up from the database above, filterable by
+event, with a CSV download for Excel (`public/api/admin-signups.php`, read only).
+**www.vhwpt.com/admin/...** redirects (302) to the same page on admin.vhwpt.com.
 
-The password hash is kept out of the repo, in `/etc/caddy/private/vhwpt-admin-auth.caddy`
-(root, 600). To set or change the password:
+| Piece | How |
+|---|---|
+| Sign-in page | `public/api/admin-auth.php`, served by Caddy at `/login` and `/logout` on admin.vhwpt.com only. Show-password button, big text, works on a phone. |
+| Password | bcrypt hash in `/srv/sites/vhwpt/private/vhwpt-admin-users.json` (`{"bruce": "<hash>"}`, www-data, 600). Never in git. It started as a copy of the hash Caddy's `basic_auth` used, so the password did not change. |
+| Staying signed in | One cookie, `__Host-vhwpt_admin` (Secure, HttpOnly, SameSite=Lax, 12 hours, a new random id each sign-in), signed with HMAC-SHA256. The key, `private/vhwpt-admin-secret.key`, is made by PHP on first use. **Deleting that file signs everyone out.** |
+| Gate | Caddy's `forward_auth` asks `admin-auth.php?check=1` before every `/admin` page and the CSV. Signed out: pages redirect to `/login?next=...`, the CSV answers 401. `admin-signups.php` also checks the cookie itself. |
+| Lockout | `admin-auth.php`: 5 wrong tries in 15 minutes from one address, then that address waits (429) until 15 minutes have passed (`private/vhwpt-admin-logins.sqlite`, addresses only). fail2ban jail `vhwpt-admin` also counts failed `POST /login` (401 or 429) in `/var/log/caddy/vhwpt-admin.log` and bans for an hour, doubling for repeat offenders (the ban goes into Caddy, see below). |
+| Out of search | `noindex` on every page, and `X-Robots-Tag` from Caddy. |
+
+Install or update the server side (after deploy.sh has put the branch in `/srv/sites/vhwpt/repo`):
 
 ```sh
-ssh bruce-lightsail 'sudo install -d -m 700 /etc/caddy/private && h=$(caddy hash-password --plaintext "NEW PASSWORD") \
-  && printf "basic_auth {\n\tbruce %s\n}\n" "$h" | sudo tee /etc/caddy/private/vhwpt-admin-auth.caddy >/dev/null \
-  && sudo chmod 600 /etc/caddy/private/vhwpt-admin-auth.caddy \
-  && sudo install -m 644 /srv/sites/vhwpt/repo/deploy/lightsail/sites/vhwpt.caddy /etc/caddy/sites/ \
-  && sudo caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile && sudo systemctl reload caddy'
+ssh bruce-lightsail 'cd /srv/sites/vhwpt/repo/deploy/lightsail && sudo bash admin-login.sh install'
 ```
+
+It copies the existing hash for PHP the first time, backs up and installs `sites/vhwpt.caddy`
+(validating first, and putting the old file back if it fails), and installs the fail2ban filter.
+
+To change Bruce's password (asks twice, shows nothing):
+
+```sh
+ssh -t bruce-lightsail 'cd /srv/sites/vhwpt/repo/deploy/lightsail && sudo bash admin-login.sh set-password'
+```
+
+The history below is how the area first went up behind Caddy's `basic_auth` (Nov 2026). The sign-in
+page replaced that on 2026-12-06; `/etc/caddy/private/vhwpt-admin-auth.caddy` is no longer read.
 
 ### admin.vhwpt.com
 
