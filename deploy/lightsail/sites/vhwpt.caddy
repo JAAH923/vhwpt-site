@@ -35,7 +35,7 @@
 	# nothing that identifies a person: no cookies, no scripts, no IP addresses, and only the host of
 	# the referring site. Files, the API and the banner page are left out. 90 days are kept, then the
 	# oldest are deleted. deploy/lightsail/traffic-report.py reads it.
-	@untracked path /_astro/* /assets/* /banner/* /api/* /admin /admin/* /mail /mail/* /claude /claude/* /favicon.ico /apple-touch-icon.png /robots.txt /sitemap.xml /.well-known/*
+	@untracked path /_astro/* /assets/* /banner/* /api/* /admin /admin/* /mail /mail/* /claude /claude/* /m360-preview /m360-preview/* /favicon.ico /apple-touch-icon.png /robots.txt /sitemap.xml /.well-known/*
 	log_skip @untracked
 	log {
 		output file /var/log/caddy/vhwpt-visits.log {
@@ -177,6 +177,18 @@
 		not host www.vhwpt.com
 	}
 	respond @claudeElsewhere 404
+
+	# The Mobility 360 prototype (JAAH923/mobility360): Bruce's clickable app prototype at
+	# www.vhwpt.com/m360-preview/, unlisted and kept out of search and out of the visit log. Static
+	# files in /srv/sites/m360-preview/current, put there by that repo's deploy/deploy.sh. Once
+	# mymobility360.app is registered it gets its own site file and this route goes.
+	@m360Bare path /m360-preview
+	redir @m360Bare /m360-preview/ 308
+	handle_path /m360-preview/* {
+		root * /srv/sites/m360-preview/current
+		header X-Robots-Tag "noindex, nofollow"
+		file_server
+	}
 
 	# Only the booking form and the event sign-up run PHP. Any other .php path, and files that are not for the
 	# public, answer 404 rather than being sent as text.
