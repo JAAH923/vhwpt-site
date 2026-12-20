@@ -32,9 +32,18 @@ const pdf = withBase("/guides/ease-your-sciatica.pdf");
 const img = (n: string) => withBase(`/guides/sciatica/${n}.webp`);
 
 const patterns = [
-  { letter: "A", name: "The Sitter", worse: "sitting, driving, bending", better: "standing, walking" },
-  { letter: "B", name: "The Stander", worse: "standing, long walks", better: "sitting, leaning forward" },
-  { letter: "C", name: "The Pull", worse: "straightening the leg", better: "knee bent, resting" },
+  {
+    letter: "A", name: "The Sitter", worse: "sitting, driving, bending", better: "standing, walking",
+    test: "Press-up", how: "Lie face down. Push your chest up, hips stay down. Hold 2 sec.", avoid: "lifting your hips.",
+  },
+  {
+    letter: "B", name: "The Stander", worse: "standing, long walks", better: "sitting, leaning forward",
+    test: "Knees to chest", how: "Lie on your back. Hug both knees in. Hold 3 sec.", avoid: "pulling hard.",
+  },
+  {
+    letter: "C", name: "The Pull", worse: "straightening the leg", better: "knee bent, resting",
+    test: "Nerve slider", how: "Sit tall. Straighten your leg as you look up. Bend it as you look down.", avoid: "holding the stretch.",
+  },
 ];
 const steps = [
   {
@@ -100,6 +109,10 @@ const expect = [
 
           <div class="get" id="get" data-rv>
             <form id="guideForm" action={withBase("/api/event.php")} novalidate data-pdf={pdf}>
+              <div class="from">
+                <img src={withBase("/assets/photos/bruce-headshot-bw.webp")} alt="" width="56" height="56" />
+                <p><b>From {practice.doctor}</b><span>Physical therapist · comes to your home in {practice.region}</span></p>
+              </div>
               <p class="get-h">Get the free guide</p>
               <div class="fields">
                 <label>
@@ -222,24 +235,49 @@ const expect = [
         </div>
       </section>
 
-      <!-- PATTERNS -->
-      <section class="patterns">
+      <!-- PATTERNS: a 1-minute check, a quick win before the form -->
+      <section class="patterns" id="check">
         <div class="wrap">
-          <p class="eyebrow" data-rv>Step 1 in the guide</p>
+          <p class="eyebrow" data-rv>1-minute check · no sign-up</p>
           <h2 data-rv>Which one sounds like you?</h2>
           <p class="intro" data-rv>
-            Sciatica does not act the same in everyone. The guide walks you through 3 quick tests to find your pattern and
-            the one move that eases your leg.
+            Sciatica does not act the same in everyone. Tap the one that sounds most like your pain to see your pattern
+            and the move to test first.
           </p>
-          <div class="cards">
+          <div class="cards" role="group" aria-label="Pick the pattern that sounds like you">
             {
               patterns.map((p, i) => (
-                <article class="card" data-rv style={`--i:${i}`}>
-                  <p class="k">Pattern {p.letter}</p>
-                  <h3>{p.name}</h3>
-                  <p><b>Worse:</b> {p.worse}</p>
-                  <p><b>Better:</b> {p.better}</p>
-                </article>
+                <button type="button" class="card" data-rv data-pick={p.letter} aria-pressed="false" aria-controls="checkResult" style={`--i:${i}`}>
+                  <span class="k">Pattern {p.letter}</span>
+                  <span class="h3">{p.name}</span>
+                  <span class="row"><b>Worse:</b> {p.worse}</span>
+                  <span class="row"><b>Better:</b> {p.better}</span>
+                  <span class="tap">That’s me</span>
+                </button>
+              ))
+            }
+          </div>
+          <div class="result" id="checkResult" aria-live="polite">
+            {
+              patterns.map((p) => (
+                <div class="res" data-res={p.letter} hidden>
+                  <div>
+                    <p class="k">You sound like Pattern {p.letter} · {p.name}</p>
+                    <h3>Your first move to test: {p.test}</h3>
+                    <p class="how">{p.how} 10 slow reps.</p>
+                    <p><b>Avoid</b> {p.avoid}</p>
+                  </div>
+                  <div class="rule">
+                    <p class="k">Then watch your leg</p>
+                    <p><b>Up or eased:</b> that’s your pattern move.</p>
+                    <p><b>Further down:</b> skip it for now.</p>
+                    <p class="fine">Check the <a href="#safety">safety list</a> before you try it.</p>
+                  </div>
+                  <div class="next">
+                    <p>That’s step 1. The guide gives you the full 15-minute routine for your pattern, a warm-up and a 7-day tracker.</p>
+                    <a class="btn" href="#get" data-jump>Get the full 15-minute plan</a>
+                  </div>
+                </div>
               ))
             }
           </div>
@@ -306,7 +344,7 @@ const expect = [
       </section>
 
       <!-- SAFETY -->
-      <section class="safety">
+      <section class="safety" id="safety">
         <div class="wrap">
           <p class="eyebrow" data-rv>Safety check first</p>
           <h2 data-rv>Before you start, check these</h2>
@@ -506,11 +544,28 @@ const expect = [
   /* Patterns */
   .sci .patterns { background: var(--soft); }
   .sci .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 40px; }
-  .sci .card { background: #fff; border-top: 6px solid var(--ink); padding: 28px; transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease); }
+  .sci .card { display: flex; flex-direction: column; align-items: flex-start; text-align: left; font: inherit; color: inherit; background: #fff; border: 0; border-top: 6px solid var(--ink); padding: 28px; cursor: pointer; transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease), background 0.2s ease; }
   .sci .card:hover { transform: translateY(-4px); box-shadow: 0 24px 40px -24px rgba(0, 0, 0, 0.35); border-top-color: var(--red); }
-  .sci .card .k { color: var(--red); font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 6px; }
-  .sci .card h3 { font-size: 40px; margin-bottom: 14px; }
-  .sci .card p { margin-bottom: 6px; }
+  .sci .card[aria-pressed="true"] { background: var(--ink); color: #fff; border-top-color: var(--red); }
+  .sci .k { display: block; color: var(--red); font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 6px; }
+  .sci .card .h3 { font-family: var(--display); font-size: 40px; line-height: 0.95; margin-bottom: 14px; }
+  .sci .card .row { display: block; margin-bottom: 6px; }
+  .sci .card .tap { margin-top: auto; padding-top: 14px; font-weight: 700; font-size: 15px; color: var(--red); }
+  .sci .card .tap::after { content: " →"; }
+  .sci .card[aria-pressed="true"] .tap::after { content: " ✓"; }
+  .sci .result { margin-top: 20px; }
+  .sci .res { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 28px; background: #fff; border-left: 6px solid var(--red); padding: 32px; animation: resIn 0.5s var(--ease) both; }
+  .sci .res h3 { font-size: 40px; margin-bottom: 12px; }
+  .sci .res .how { font-size: 19px; font-weight: 600; }
+  .sci .res p { margin-bottom: 8px; }
+  .sci .res .fine a { color: var(--red); font-weight: 700; }
+  .sci .res .next .btn { margin-top: 8px; }
+  .sci .res[hidden] { display: none; }
+  @keyframes resIn { from { opacity: 0; transform: translateY(12px); } }
+  .sci .from { display: flex; gap: 12px; align-items: center; margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid #e5e5e5; }
+  .sci .from img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; flex: none; }
+  .sci .from p { margin: 0; font-size: 14px; line-height: 1.35; color: var(--mute); }
+  .sci .from b { display: block; color: var(--ink); font-size: 16px; }
 
   /* Inside */
   .sci .inside-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: center; }
@@ -585,7 +640,7 @@ const expect = [
     .sci .mark { margin-bottom: 8px; }
     .sci .hero-copy { display: flex; flex-direction: column; }
     .sci .nervefig { position: relative; top: 0; max-width: 420px; }
-    .sci .cards, .sci .safe-grid { grid-template-columns: 1fr; }
+    .sci .cards, .sci .safe-grid, .sci .res { grid-template-columns: 1fr; }
     .sci .timeline { grid-template-columns: 1fr 1fr; row-gap: 32px; }
     .sci .bruce-grid img { max-width: 320px; }
     .sci .inside-grid .pages { max-width: 520px; width: 100%; margin: 0 auto; }
@@ -599,7 +654,8 @@ const expect = [
     .sci .feel { grid-template-columns: 1fr; padding: 22px; }
     .sci .byline { flex-direction: column; align-items: flex-start; }
     .sci .timeline { grid-template-columns: 1fr; }
-    .sci .nervefig { grid-template-columns: 150px 1fr; }
+    .sci .nervefig { grid-template-columns: 180px 1fr; }
+    .sci .labels li { font-size: 12.5px; line-height: 1.25; }
   }
   @media (prefers-reduced-motion: reduce) {
     .sci *, .sci *::before, .sci *::after { animation: none !important; transition: none !important; }
@@ -650,6 +706,20 @@ const expect = [
       document.getElementById("get")!.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" });
       const first = document.querySelector<HTMLInputElement>("#guideForm input[name=name]");
       if (first && !document.getElementById("guideForm")!.hidden) setTimeout(() => first.focus({ preventScroll: true }), calm ? 0 : 500);
+    }),
+  );
+
+  // The 1-minute check: tapping a pattern shows that pattern's first move. No sign-up, nothing sent.
+  const picks = [...document.querySelectorAll<HTMLButtonElement>("[data-pick]")];
+  const results = [...document.querySelectorAll<HTMLElement>("[data-res]")];
+  picks.forEach((b) =>
+    b.addEventListener("click", () => {
+      const k = b.dataset.pick;
+      picks.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      results.forEach((r) => (r.hidden = r.dataset.res !== k));
+      const shown = results.find((r) => !r.hidden);
+      if (shown && shown.getBoundingClientRect().top > innerHeight * 0.7)
+        shown.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" });
     }),
   );
 
