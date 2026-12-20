@@ -25,7 +25,7 @@ const basePath = import.meta.env.BASE_URL.endsWith("/")
   : `${import.meta.env.BASE_URL}/`;
 const withBase = (path = "") => `${basePath}${path.replace(/^\//, "")}`;
 
-const title = "Ease Your Sciatica: free 15-minute-a-day guide | Dr. Bruce Valencia, DPT";
+const title = "Pain from your butt down your leg? Free sciatica guide | Dr. Bruce Valencia, DPT";
 const description =
   "Pain from your butt down the back of your leg? Get Dr. Bruce Valencia's free guide. Find your pattern, build a 15-minute daily habit and get back to the things you love.";
 const pdf = withBase("/guides/ease-your-sciatica.pdf");
@@ -94,16 +94,9 @@ const expect = [
       <div class="wrap"><p class="mark" data-rv>EMPOWER<span>360</span></p></div>
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <p class="kicker" data-rv>Sciatica relief at home</p>
-          <h1 data-rv>Ease Your <span>Sciatica</span></h1>
-          <p class="sub" data-rv>Find Your Pattern in 15 Minutes a Day</p>
-          <p class="lede" data-rv>
-            Find what calms your nerve pain. Build a short daily habit. Get back to the things you love.
-          </p>
-          <div class="stats" data-rv>
-            <div><b>25 MIN</b><span>To get started</span></div>
-            <div><b>15 MIN</b><span>A day after that</span></div>
-          </div>
+          <p class="kicker" data-rv>Free sciatica guide</p>
+          <h1 data-rv>Pain from your butt down <span>the back of your leg?</span></h1>
+          <p class="sub" data-rv>That’s often sciatica. Find what calms it in 15 minutes a day.</p>
 
           <div class="get" id="get" data-rv>
             <form id="guideForm" action={withBase("/api/event.php")} novalidate data-pdf={pdf}>
@@ -155,7 +148,7 @@ const expect = [
         <div class="wrap what-grid">
           <div>
             <p class="eyebrow" data-rv>What is sciatica?</p>
-            <h2 data-rv>Pain that runs from your butt down the back of your leg has a name</h2>
+            <h2 data-rv>Why the pain runs down your leg</h2>
             <p class="big" data-rv>
               Maybe it shoots from your buttock to your calf. Maybe it burns all the way to your toes. Maybe it grabs you
               every time you get out of the car. Doctors call it sciatica.
@@ -445,9 +438,9 @@ const expect = [
   .sci .mark { font-family: var(--display); font-size: 30px; letter-spacing: 0.06em; margin: 0 0 40px; }
   .sci .mark span { color: var(--red); }
   .sci .kicker { display: inline-block; align-self: flex-start; background: var(--red); color: #fff; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; padding: 7px 14px; margin-bottom: 18px; }
-  .sci h1 { font-size: clamp(76px, 11vw, 150px); line-height: 0.86; }
+  .sci h1 { font-size: clamp(60px, 7.4vw, 112px); line-height: 0.9; text-wrap: balance; }
   .sci h1 span { display: block; color: var(--red); }
-  .sci .sub { font-size: clamp(22px, 2.4vw, 28px); font-weight: 700; line-height: 1.25; margin: 26px 0 12px; }
+  .sci .sub { font-size: clamp(22px, 2.4vw, 28px); font-weight: 700; line-height: 1.3; margin: 26px 0 32px; max-width: 560px; }
   .sci .lede { font-size: 19px; color: #d4d4d4; max-width: 520px; }
   .sci .stats { display: flex; gap: 16px; margin: 28px 0 36px; }
   .sci .stats div { border: 2px solid #fff; padding: 12px 18px; min-width: 150px; }
