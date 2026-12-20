@@ -303,6 +303,21 @@ $rows = $class ? [
 ]);
 if ($test) $rows['Test'] = 'Filled in on ' . ($host !== '' ? $host : 'an unknown address') . ', not vhwpt.com';
 
+// Free guides: people who sign up on a guide's landing page get the guide by email too, so they
+// still have it if they close the page before downloading. Keyed by the event tag the page sends.
+// Sent from Bruce's Resend account (the same settings as above), with replies going to Bruce.
+const GUIDES = [
+  'sciatica-guide' => [
+    'title' => 'Ease Your Sciatica',
+    'path'  => '/guides/ease-your-sciatica.pdf',
+    'start' => 'Print it, grab a pen and start with the safety check on page 2. Day 1 takes about 25 minutes.',
+    'brand' => 'Empower 360',
+    // The mailing-list tick box on /sciatica, word for word (src/pages/sciatica.astro). Stored as news_text.
+    'news'  => 'Also email me tips and news from Empower 360. Optional; unsubscribe anytime.',
+  ],
+];
+$newsText = isset(GUIDES[$event]['news']) ? GUIDES[$event]['news'] : NEWS;
+
 // Save first, so the sign-up survives even if the email does not go out.
 if (!is_dir($private)) @mkdir($private, 0700, true);
 $db = db_open($private);
@@ -316,7 +331,7 @@ if ($db) {
       $people ? null : orNull($org), $people ? null : $role,
       json_encode($chosen, JSON_UNESCAPED_UNICODE), orNull($phone), orNull($email),
       orNull($address), $details !== null ? json_encode($details, JSON_UNESCAPED_UNICODE) : null, CONSENT[$kind],
-      $news ? 1 : 0, $news ? NEWS : null,
+      $news ? 1 : 0, $news ? $newsText : null,
     ]);
     $dbId = (int) $db->lastInsertId();
   } catch (Throwable $e) {
@@ -352,16 +367,6 @@ if (is_array($cfg) && !empty($cfg['resend_key']) && !empty($cfg['from']) && !emp
   $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
   $sent = $code >= 200 && $code < 300;
 }
-// Free guides: people who sign up on a guide's landing page get the guide by email too, so they
-// still have it if they close the page before downloading. Keyed by the event tag the page sends.
-// Sent from Bruce's Resend account (the same settings as above), with replies going to Bruce.
-const GUIDES = [
-  'sciatica-guide' => [
-    'title' => 'Ease Your Sciatica',
-    'path'  => '/guides/ease-your-sciatica.pdf',
-    'start' => 'Print it, grab a pen and start with the safety check on page 2. Day 1 takes about 25 minutes.',
-  ],
-];
 $guideSent = null;   // null: not a guide sign-up; true or false: whether the guide email went out
 if ($people && !$class && $email !== '' && isset(GUIDES[$event]) && is_array($cfg) && !empty($cfg['resend_key']) && !empty($cfg['from'])) {
   $g = GUIDES[$event];
@@ -370,7 +375,7 @@ if ($people && !$class && $email !== '' && isset(GUIDES[$event]) && is_array($cf
   $gSubject = ($test ? '[TEST] ' : '') . 'Your free guide: ' . $g['title'];
   $gText = "Hi $first,\n\nThanks for asking for " . $g['title'] . ". Here is your copy:\n$link\n\n" . $g['start']
          . "\n\nQuestions, or want a plan built for you? Reply to this email or call 1-954-299-6536 for a free 10-minute call.\n\n"
-         . "Dr. Bruce Valencia, DPT\nValencia Health & Wellness\nStrong Body. Strong Life.\n\n"
+         . "Dr. Bruce Valencia, DPT\n" . $g['brand'] . "\nStrong Body. Strong Life.\n\n"
          . "An educational wellness guide. It does not diagnose or treat. Follow your own doctor's advice.";
   $gHtml = '<div style="font-family:-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;color:#1a1a1a;line-height:1.55;font-size:16px;max-width:520px">'
          . '<p>Hi ' . htmlspecialchars($first) . ',</p>'
@@ -378,7 +383,7 @@ if ($people && !$class && $email !== '' && isset(GUIDES[$event]) && is_array($cf
          . '<p style="margin:24px 0"><a href="' . htmlspecialchars($link) . '" style="display:inline-block;background:#da291c;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 24px">Download the guide (PDF)</a></p>'
          . '<p>' . htmlspecialchars($g['start']) . '</p>'
          . '<p>Questions, or want a plan built for you? Reply to this email or call <a href="tel:19542996536" style="color:#da291c">1-954-299-6536</a> for a free 10-minute call.</p>'
-         . '<p style="margin-top:28px">Dr. Bruce Valencia, DPT<br>Valencia Health &amp; Wellness<br><b>Strong Body. Strong Life.</b></p>'
+         . '<p style="margin-top:28px">Dr. Bruce Valencia, DPT<br>' . htmlspecialchars($g['brand']) . '<br><b>Strong Body. Strong Life.</b></p>'
          . '<p style="font-size:12px;color:#666;margin-top:28px">An educational wellness guide. It does not diagnose or treat. Follow your own doctor&#8217;s advice.</p>'
          . '</div>';
   $gMail = ['from' => $cfg['from'], 'to' => [$email], 'subject' => $gSubject, 'text' => $gText, 'html' => $gHtml];
