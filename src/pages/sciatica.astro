@@ -14,6 +14,10 @@
  * public/api/event.php, which stores it with the sign-up and adds the person to Bruce's Resend segment
  * "Event sign-ups · Potential clients" (his free plan has no room for an Empower 360 segment).
  *
+ * The page leads with a 1-minute check (Justin, 2026-12-20): tap the pattern that sounds like you, see
+ * the first move to test, then step 2 is the sign-up, titled for that pattern. The letter picked (A, B,
+ * C or "skip") is sent as "pattern" and kept in the sign-up's details.
+ *
  * Motion, from Justin's Rolodex, restyled in the guide's colours: rdx-0016 Reveal (fade up 20 px,
  * .6s / .65s, staggered), rdx-0015 Line draw (the nerve path draws itself, 1.5s),
  * rdx-0054 Scroll-linked settle (the guide pages close in as you scroll, scale 1.2 to 1, smoothing
@@ -99,61 +103,107 @@ const expect = [
   </head>
 
   <body class="sci">
-    <a class="skip" href="#get">Skip to the free guide</a>
+    <a class="skip" href="#check">Skip to the 1-minute check</a>
 
     <!-- HERO -->
     <header class="hero" id="top">
       <div class="wrap"><p class="mark" data-rv>EMPOWER<span>360</span></p></div>
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <p class="kicker" data-rv>Free sciatica guide</p>
+          <p class="kicker" data-rv>1-minute check · free guide</p>
           <h1 data-rv>Pain from your butt down <span>the back of your leg?</span></h1>
-          <p class="sub" data-rv>That’s often sciatica. Find what calms it in 15 minutes a day.</p>
+          <p class="sub" data-rv>That’s often sciatica. Take the 1-minute check below. Find your pattern and the first move to try.</p>
 
-          <div class="get" id="get" data-rv>
-            <form id="guideForm" action={withBase("/api/event.php")} novalidate data-pdf={pdf}>
-              <div class="from">
-                <img src={withBase("/assets/photos/bruce-headshot-bw.webp")} alt="" width="56" height="56" />
-                <p><b>From {practice.doctor}</b><span>Physical Therapist and Health Coach</span></p>
-              </div>
-              <p class="get-h">Get the free guide</p>
-              <div class="fields">
-                <label>
-                  <span>First name</span>
-                  <input name="name" autocomplete="given-name" required maxlength="100" />
-                </label>
-                <label>
-                  <span>Email</span>
-                  <input name="email" type="email" autocomplete="email" inputmode="email" required maxlength="200" />
-                </label>
-              </div>
-              <!-- Bots fill in what people never see. -->
-              <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-              <label class="consent">
-                <input type="checkbox" name="consent" required />
-                <span>It’s OK for Bruce to contact me by phone, text or email about my sign-up.</span>
-              </label>
-              <label class="consent">
-                <input type="checkbox" name="news" checked />
-                <span>Also email me tips and news from Empower 360. Optional; unsubscribe anytime.</span>
-              </label>
-              <button class="btn" type="submit" id="guideSubmit">Send me the free guide</button>
-              <p class="err" id="guideErr" role="alert" hidden></p>
-              <p class="fine">Free. 7 printable pages. No spam.</p>
-            </form>
-
-            <div class="done" id="guideDone" hidden>
-              <p class="get-h">Your guide is ready<span id="doneName"></span></p>
-              <p>We also emailed you a copy. Print it, grab a pen and start with the safety check on page 2.</p>
-              <a class="btn" href={pdf} download>Download the guide (PDF)</a>
-              <p class="fine" id="donePreview" hidden>Preview copy of the site: nothing was sent.</p>
-            </div>
-          </div>
         </div>
 
         <div class="hero-art" aria-hidden="true">
           <div class="disc"></div>
           <img class="cover" src={img("cover")} alt="" width="540" height="699" fetchpriority="high" />
+        </div>
+      </div>
+
+      <!-- THE 1-MINUTE CHECK leads; its result opens step 2, the guide sign-up -->
+      <div class="wrap check" id="check">
+        <div class="check-head">
+          <p class="stepno">Step 1 of 2 · no sign-up</p>
+          <h2>Which one sounds like you?</h2>
+          <p class="intro">Sciatica does not act the same in everyone. Tap the one most like your pain.</p>
+        </div>
+        <div class="cards" role="group" aria-label="Pick the pattern that sounds like you">
+          {
+            patterns.map((p, i) => (
+              <button type="button" class="card" data-pick={p.letter} data-name={p.name} aria-pressed="false" aria-controls="checkResult" style={`--i:${i}`}>
+                <span class="k">Pattern {p.letter}</span>
+                <span class="h3">{p.name}</span>
+                <span class="row"><b>Worse:</b> {p.worse}</span>
+                <span class="row"><b>Better:</b> {p.better}</span>
+                <span class="tap">That’s me</span>
+              </button>
+            ))
+          }
+        </div>
+        <p class="skipcheck" id="skipCheck" hidden><button type="button" id="skipBtn">Not sure? Skip to the free guide</button></p>
+        <div class="flow" id="flow">
+          <div class="result" id="checkResult" aria-live="polite">
+            {
+              patterns.map((p) => (
+                <div class="res" data-res={p.letter} hidden>
+                  <p class="k">You sound like Pattern {p.letter} · {p.name}</p>
+                  <h3>Your first move to test: {p.test}</h3>
+                  <p class="how">{p.how} 10 slow reps.</p>
+                  <p><b>Avoid</b> {p.avoid}</p>
+                  <div class="rule">
+                    <p class="k">Then watch your leg</p>
+                    <p><b>Up or eased:</b> that’s your pattern move.</p>
+                    <p><b>Further down:</b> skip it for now.</p>
+                    <p class="fine">Check the <a href="#safety">safety list</a> before you try it.</p>
+                  </div>
+                </div>
+              ))
+            }
+          </div>
+          <div class="get" id="get">
+          <form id="guideForm" action={withBase("/api/event.php")} novalidate data-pdf={pdf}>
+            <div class="from">
+              <img src={withBase("/assets/photos/bruce-headshot-bw.webp")} alt="" width="56" height="56" />
+              <p><b>From {practice.doctor}</b><span>Physical Therapist and Health Coach</span></p>
+            </div>
+            <p class="stepno">Step 2 of 2</p>
+            <p class="get-h" id="getH">Get the free guide</p>
+            <p class="get-sub" id="getSub">The full 15-minute routine, a warm-up and a 7-day tracker.</p>
+            <div class="fields">
+              <label>
+                <span>First name</span>
+                <input name="name" autocomplete="given-name" required maxlength="100" />
+              </label>
+              <label>
+                <span>Email</span>
+                <input name="email" type="email" autocomplete="email" inputmode="email" required maxlength="200" />
+              </label>
+            </div>
+            <!-- Bots fill in what people never see. -->
+            <input type="hidden" name="pattern" value="" />
+            <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+            <label class="consent">
+              <input type="checkbox" name="consent" required />
+              <span>It’s OK for Bruce to contact me by phone, text or email about my sign-up.</span>
+            </label>
+            <label class="consent">
+              <input type="checkbox" name="news" checked />
+              <span>Also email me tips and news from Empower 360. Optional; unsubscribe anytime.</span>
+            </label>
+            <button class="btn" type="submit" id="guideSubmit">Send me the free guide</button>
+            <p class="err" id="guideErr" role="alert" hidden></p>
+            <p class="fine">Free. 7 printable pages. No spam.</p>
+          </form>
+
+          <div class="done" id="guideDone" hidden>
+            <p class="get-h">Your guide is ready<span id="doneName"></span></p>
+            <p>We also emailed you a copy. Print it, grab a pen and start with the safety check on page 2.</p>
+            <a class="btn" href={pdf} download>Download the guide (PDF)</a>
+            <p class="fine" id="donePreview" hidden>Preview copy of the site: nothing was sent.</p>
+          </div>
+        </div>
         </div>
       </div>
       <div class="wrap byline">
@@ -237,55 +287,6 @@ const expect = [
               <li style="--y:93%; --d:1.35s"><b>Foot and toes</b> how far down it goes</li>
             </ol>
           </figure>
-        </div>
-      </section>
-
-      <!-- PATTERNS: a 1-minute check, a quick win before the form -->
-      <section class="patterns" id="check">
-        <div class="wrap">
-          <p class="eyebrow" data-rv>1-minute check · no sign-up</p>
-          <h2 data-rv>Which one sounds like you?</h2>
-          <p class="intro" data-rv>
-            Sciatica does not act the same in everyone. Tap the one that sounds most like your pain to see your pattern
-            and the move to test first.
-          </p>
-          <div class="cards" role="group" aria-label="Pick the pattern that sounds like you">
-            {
-              patterns.map((p, i) => (
-                <button type="button" class="card" data-rv data-pick={p.letter} aria-pressed="false" aria-controls="checkResult" style={`--i:${i}`}>
-                  <span class="k">Pattern {p.letter}</span>
-                  <span class="h3">{p.name}</span>
-                  <span class="row"><b>Worse:</b> {p.worse}</span>
-                  <span class="row"><b>Better:</b> {p.better}</span>
-                  <span class="tap">That’s me</span>
-                </button>
-              ))
-            }
-          </div>
-          <div class="result" id="checkResult" aria-live="polite">
-            {
-              patterns.map((p) => (
-                <div class="res" data-res={p.letter} hidden>
-                  <div>
-                    <p class="k">You sound like Pattern {p.letter} · {p.name}</p>
-                    <h3>Your first move to test: {p.test}</h3>
-                    <p class="how">{p.how} 10 slow reps.</p>
-                    <p><b>Avoid</b> {p.avoid}</p>
-                  </div>
-                  <div class="rule">
-                    <p class="k">Then watch your leg</p>
-                    <p><b>Up or eased:</b> that’s your pattern move.</p>
-                    <p><b>Further down:</b> skip it for now.</p>
-                    <p class="fine">Check the <a href="#safety">safety list</a> before you try it.</p>
-                  </div>
-                  <div class="next">
-                    <p>That’s step 1. The guide gives you the full 15-minute routine for your pattern, a warm-up and a 7-day tracker.</p>
-                    <a class="btn" href="#get" data-jump>Get the full 15-minute plan</a>
-                  </div>
-                </div>
-              ))
-            }
-          </div>
         </div>
       </section>
 
@@ -402,7 +403,7 @@ const expect = [
             <p class="lede" data-rv>
               Find your pattern on day 1. Build your routine on day 2. Bring it into everyday life on day 3.
             </p>
-            <a class="btn" href="#get" data-jump data-rv>Send me the free guide</a>
+            <a class="btn" href="#check" data-jump data-rv>Take the 1-minute check</a>
           </div>
           <div class="call" data-rv>
             <p class="eyebrow red">Want a plan built for you?</p>
@@ -422,7 +423,7 @@ const expect = [
       </div>
     </footer>
 
-    <a class="pill" href="#get" data-jump id="pill">Get the free guide</a>
+    <a class="pill" href="#check" data-jump id="pill">Get the free guide</a>
   </body>
 </html>
 
@@ -505,7 +506,7 @@ const expect = [
   .sci .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
   .sci .done p { font-size: 17px; }
 
-  .sci .hero-art { position: relative; align-self: stretch; min-height: 620px; display: grid; place-items: center; }
+  .sci .hero-art { position: relative; align-self: stretch; min-height: 380px; display: grid; place-items: center; }
   .sci .disc { position: absolute; width: 118%; aspect-ratio: 1; border-radius: 50%; background: var(--red); right: -38%; top: 50%; translate: 0 -50%; animation: disc 1.1s var(--ease) both; }
   .sci .cover { position: relative; width: min(440px, 100%); height: auto; rotate: -4deg; box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.7); animation: cover 1s var(--ease) 0.25s both; }
   @keyframes disc { from { scale: 0.6; opacity: 0; } }
@@ -571,6 +572,35 @@ const expect = [
   .sci .from img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; flex: none; }
   .sci .from p { margin: 0; font-size: 14px; line-height: 1.35; color: var(--mute); }
   .sci .from b { display: block; color: var(--ink); font-size: 16px; }
+
+  /* The 1-minute check, in the hero: step 1 picks a pattern, step 2 is the guide sign-up */
+  .sci .check { padding: 40px 0 0; scroll-margin-top: 16px; position: relative; }
+  .sci .stepno { font-size: 13px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--red); margin-bottom: 10px; }
+  .sci .check h2 { color: #fff; margin-bottom: 12px; font-size: clamp(40px, 4.6vw, 60px); }
+  .sci .hero h1 { font-size: clamp(56px, 6vw, 92px); }
+  .sci .hero .sub { margin-bottom: 0; }
+  .sci .hero .mark { margin-bottom: 28px; }
+  .sci .hero .cover { width: min(330px, 100%); }
+  .sci .check .intro { color: #d4d4d4; margin: 0; }
+  .sci .check .cards { margin-top: 28px; }
+  .sci .check .card { border-top-color: var(--red); }
+  .sci .check .card[aria-pressed="true"] { background: var(--red); color: #fff; border-top-color: #fff; }
+  .sci .check .card[aria-pressed="true"] .k,
+  .sci .check .card[aria-pressed="true"] .tap { color: #fff; }
+  .sci .skipcheck { margin: 18px 0 0; }
+  .sci .skipcheck button { background: none; border: 0; padding: 4px 0; color: #fff; font: 600 16px "Inter", sans-serif; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+  .sci .flow { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; align-items: start; }
+  .sci .flow.solo { grid-template-columns: minmax(0, 640px); }
+  .sci .flow.solo .result { display: none; }
+  .sci .flow .result { margin: 0; }
+  .sci .flow .res { display: block; }
+  .sci .flow .res[hidden] { display: none; }
+  .sci .check .card, .sci .flow .res { color: var(--ink); }
+  .sci .flow .res .rule { margin-top: 20px; padding-top: 18px; border-top: 1px solid #e5e5e5; }
+  .sci .flow .get { max-width: none; animation: resIn 0.5s var(--ease) both; }
+  .sci .get .stepno { margin-bottom: 6px; }
+  .sci .get-sub { color: var(--mute); margin: -8px 0 16px; }
+  .sci .hero > .wrap.byline { margin-top: 64px; }
 
   /* Inside */
   .sci .inside-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: center; }
@@ -645,7 +675,8 @@ const expect = [
     .sci .mark { margin-bottom: 8px; }
     .sci .hero-copy { display: flex; flex-direction: column; }
     .sci .nervefig { position: relative; top: 0; max-width: 420px; }
-    .sci .cards, .sci .safe-grid, .sci .res { grid-template-columns: 1fr; }
+    .sci .cards, .sci .safe-grid, .sci .res, .sci .flow { grid-template-columns: 1fr; }
+    .sci .hero-copy .btn { align-self: flex-start; }
     .sci .timeline { grid-template-columns: 1fr 1fr; row-gap: 32px; }
     .sci .bruce-grid img { max-width: 320px; }
     .sci .inside-grid .pages { max-width: 520px; width: 100%; margin: 0 auto; }
@@ -655,6 +686,10 @@ const expect = [
     .sci .wrap { width: min(1160px, 100% - 32px); }
     .sci .fields { grid-template-columns: 1fr; }
     .sci .get { padding: 22px; }
+    .sci .hero-art { display: none; }
+    .sci .check { padding-top: 48px; }
+    .sci .check .card { padding: 20px 22px; }
+    .sci .check .card .h3 { font-size: 34px; margin-bottom: 8px; }
     .sci .stats div { min-width: 0; flex: 1; }
     .sci .feel { grid-template-columns: 1fr; padding: 22px; }
     .sci .byline { flex-direction: column; align-items: flex-start; }
@@ -704,27 +739,56 @@ const expect = [
     new IntersectionObserver(([e]) => { closeIn = e.isIntersecting; setPill(); }).observe(close);
   }
 
-  // Buttons that lead to the form put the cursor in the first box.
+  // The 1-minute check leads. Its result opens step 2, the guide sign-up. Without JavaScript the form
+  // simply shows under the cards.
+  const check = document.getElementById("check")!;
+  const flow = document.getElementById("flow")!;
+  const get = document.getElementById("get")!;
+  const getH = document.getElementById("getH")!;
+  const skipRow = document.getElementById("skipCheck")!;
+  const picks = [...document.querySelectorAll<HTMLButtonElement>("[data-pick]")];
+  const results = [...document.querySelectorAll<HTMLElement>("[data-res]")];
+  const patternField = document.querySelector<HTMLInputElement>("#guideForm input[name=pattern]")!;
+  const nameBox = () => document.querySelector<HTMLInputElement>("#guideForm input[name=name]");
+  const go = (el: Element, block: ScrollLogicalPosition = "start") =>
+    el.scrollIntoView({ behavior: calm ? "auto" : "smooth", block });
+  get.hidden = true;
+  skipRow.hidden = false;
+
+  picks.forEach((b) =>
+    b.addEventListener("click", () => {
+      const k = b.dataset.pick!;
+      picks.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      results.forEach((r) => (r.hidden = r.dataset.res !== k));
+      patternField.value = k;
+      getH.textContent = `Get your full plan for Pattern ${k}`;
+      flow.classList.remove("solo");
+      get.hidden = false;
+      skipRow.hidden = true;
+      const shown = results.find((r) => !r.hidden)!;
+      if (shown.getBoundingClientRect().top > innerHeight * 0.6) go(shown);
+    }),
+  );
+  document.getElementById("skipBtn")!.addEventListener("click", () => {
+    picks.forEach((x) => x.setAttribute("aria-pressed", "false"));
+    results.forEach((r) => (r.hidden = true));
+    patternField.value = "skip";
+    getH.textContent = "Get the free guide";
+    flow.classList.add("solo");
+    get.hidden = false;
+    skipRow.hidden = true;
+    go(get, "center");
+    setTimeout(() => nameBox()?.focus({ preventScroll: true }), calm ? 0 : 500);
+  });
+
+  // Buttons further down lead back to the check, or straight to step 2 once a pattern is picked.
   document.querySelectorAll<HTMLAnchorElement>("[data-jump]").forEach((a) =>
     a.addEventListener("click", (ev) => {
       ev.preventDefault();
-      document.getElementById("get")!.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" });
-      const first = document.querySelector<HTMLInputElement>("#guideForm input[name=name]");
+      if (get.hidden) return go(check);
+      go(get, "center");
+      const first = nameBox();
       if (first && !document.getElementById("guideForm")!.hidden) setTimeout(() => first.focus({ preventScroll: true }), calm ? 0 : 500);
-    }),
-  );
-
-  // The 1-minute check: tapping a pattern shows that pattern's first move. No sign-up, nothing sent.
-  const picks = [...document.querySelectorAll<HTMLButtonElement>("[data-pick]")];
-  const results = [...document.querySelectorAll<HTMLElement>("[data-res]")];
-  picks.forEach((b) =>
-    b.addEventListener("click", () => {
-      const k = b.dataset.pick;
-      picks.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      results.forEach((r) => (r.hidden = r.dataset.res !== k));
-      const shown = results.find((r) => !r.hidden);
-      if (shown && shown.getBoundingClientRect().top > innerHeight * 0.7)
-        shown.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" });
     }),
   );
 
@@ -814,6 +878,7 @@ const expect = [
         interests: ["rehab"],
         consent: true,
         news: field("news").checked,
+        pattern: val("pattern"),
         website: val("website"),
       }),
     })
