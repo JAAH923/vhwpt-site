@@ -329,12 +329,8 @@ discovery documents Claude reads, `/.well-known/oauth-authorization-server/claud
 `/.well-known/oauth-protected-resource/claude/mcp`. The visit log skips `/claude`. The plain-http test
 address answers 404 for it.
 
-## Mobility 360 preview at /m360-preview
+## Mobility 360 (old /m360-preview link)
 
-https://www.vhwpt.com/m360-preview/ is the clickable Mobility 360 prototype, so Bruce (and his Claude, which
-can read the page) can see it outside claude.ai. It is unlisted and sends `X-Robots-Tag: noindex, nofollow`.
-The files are static and come from `JAAH923/mobility360` (`deploy/deploy.sh`), which keeps releases in
-`/srv/sites/m360-preview/releases/` with `current` pointing at the live one. This repo only routes the path
-(`handle_path /m360-preview/*` in `sites/vhwpt.caddy`); `/m360-preview` redirects to `/m360-preview/`, and
-the visit log skips both. When mymobility360.app is registered, the preview moves to its own site file and
-this route goes.
+The Mobility 360 prototype now lives at https://mymobility360.app, on this same server but with its own
+site file kept in `JAAH923/mobility360`. Since 2026-12-20, `/m360-preview` and anything under it answer a
+301 to the same path on mymobility360.app, so old links still work. The visit log skips the path.
