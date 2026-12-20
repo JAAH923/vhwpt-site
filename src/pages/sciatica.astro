@@ -111,7 +111,7 @@ const expect = [
             <form id="guideForm" action={withBase("/api/event.php")} novalidate data-pdf={pdf}>
               <div class="from">
                 <img src={withBase("/assets/photos/bruce-headshot-bw.webp")} alt="" width="56" height="56" />
-                <p><b>From {practice.doctor}</b><span>Physical therapist · comes to your home in {practice.region}</span></p>
+                <p><b>From {practice.doctor}</b><span>Physical Therapist and Health Coach</span></p>
               </div>
               <p class="get-h">Get the free guide</p>
               <div class="fields">
@@ -381,8 +381,7 @@ const expect = [
             <h2 data-rv>{practice.doctor}</h2>
             <p class="big" data-rv>Physical Therapist and Health Coach</p>
             <p data-rv>
-              Bruce owns {practice.name} and sees clients in their homes across {practice.regionLong}. Doctor of Physical
-              Therapy, ISSA-certified trainer and U.S. Navy veteran.
+              Doctor of Physical Therapy, ISSA-certified trainer and U.S. Navy veteran.
             </p>
             <p class="motto dark" data-rv>Strong Body. Strong Life.</p>
           </div>
@@ -413,7 +412,7 @@ const expect = [
     <footer class="foot">
       <div class="wrap">
         <p class="mark">EMPOWER<span>360</span></p>
-        <p>{practice.doctor} · {practice.name}</p>
+        <p>{practice.doctor} · Strong Body. Strong Life.</p>
         <p class="fine">An educational wellness guide. It does not diagnose or treat. Follow your own doctor’s advice.</p>
       </div>
     </footer>
