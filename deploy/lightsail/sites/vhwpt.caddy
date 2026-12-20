@@ -182,7 +182,8 @@
 	# domain, https://mymobility360.app (site file in the JAAH923/mobility360 repo), so old links
 	# forward there, keeping the rest of the path. Kept out of the visit log above.
 	@m360Preview path /m360-preview /m360-preview/*
-	handle @m360Preview {
+	# route keeps the strip ahead of the redirect (Caddy otherwise runs redir before uri).
+	route @m360Preview {
 		uri strip_prefix /m360-preview
 		redir https://mymobility360.app{uri} 301
 	}
