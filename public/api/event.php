@@ -305,7 +305,8 @@ if ($test) $rows['Test'] = 'Filled in on ' . ($host !== '' ? $host : 'an unknown
 
 // Free guides: people who sign up on a guide's landing page get the guide by email too, so they
 // still have it if they close the page before downloading. Keyed by the event tag the page sends.
-// Sent from Bruce's Resend account (the same settings as above), with replies going to Bruce.
+// Sent from Bruce's Resend account (the same settings as above) under the guide's brand name, with
+// replies going to Bruce.
 const GUIDES = [
   'sciatica-guide' => [
     'title' => 'Ease Your Sciatica',
@@ -392,7 +393,9 @@ if ($people && !$class && $email !== '' && isset(GUIDES[$event]) && is_array($cf
          . '<p style="margin-top:28px">Dr. Bruce Valencia, DPT<br>' . htmlspecialchars($g['brand']) . '<br><b>Strong Body. Strong Life.</b></p>'
          . '<p style="font-size:12px;color:#666;margin-top:28px">An educational wellness guide. It does not diagnose or treat. Follow your own doctor&#8217;s advice.</p>'
          . '</div>';
-  $gMail = ['from' => $cfg['from'], 'to' => [$email], 'subject' => $gSubject, 'text' => $gText, 'html' => $gHtml];
+  // The guide comes from the guide's brand ("Empower 360 <book@vhwpt.com>"), same address as the settings file.
+  $gFrom = preg_match('/<([^>]+)>/', $cfg['from'], $m) ? $m[1] : trim($cfg['from']);
+  $gMail = ['from' => $g['brand'] . ' <' . $gFrom . '>', 'to' => [$email], 'subject' => $gSubject, 'text' => $gText, 'html' => $gHtml];
   if (!empty($cfg['to'])) $gMail['reply_to'] = $cfg['to'];
   $ch = curl_init('https://api.resend.com/emails');
   curl_setopt_array($ch, [
