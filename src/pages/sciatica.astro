@@ -10,6 +10,9 @@
  * sign-ups database, emailed to Bruce and kept in the backup file, with no new server code. After a
  * good answer the form turns into the download (public/guides/ease-your-sciatica.pdf). Off
  * vhwpt.com (staging, local) nothing is sent and the download shows straight away.
+ * The second tick box (on by default) is the mailing list. Its wording must match GUIDES[...]['news'] in
+ * public/api/event.php, which stores it with the sign-up and adds the person to Bruce's Resend segment
+ * "Event sign-ups · Potential clients" (his free plan has no room for an Empower 360 segment).
  *
  * Motion, from Justin's Rolodex, restyled in the guide's colours: rdx-0016 Reveal (fade up 20 px,
  * .6s / .65s, staggered), rdx-0015 Line draw (the nerve path draws itself, 1.5s),
@@ -130,6 +133,10 @@ const expect = [
                 <input type="checkbox" name="consent" required />
                 <span>It’s OK for Bruce to contact me by phone, text or email about my sign-up.</span>
               </label>
+              <label class="consent">
+                <input type="checkbox" name="news" checked />
+                <span>Also email me tips and news from Empower 360. Optional; unsubscribe anytime.</span>
+              </label>
               <button class="btn" type="submit" id="guideSubmit">Send me the free guide</button>
               <p class="err" id="guideErr" role="alert" hidden></p>
               <p class="fine">Free. 7 printable pages. No spam.</p>
@@ -137,7 +144,7 @@ const expect = [
 
             <div class="done" id="guideDone" hidden>
               <p class="get-h">Your guide is ready<span id="doneName"></span></p>
-              <p>Print it, grab a pen and start with the safety check on page 2.</p>
+              <p>We also emailed you a copy. Print it, grab a pen and start with the safety check on page 2.</p>
               <a class="btn" href={pdf} download>Download the guide (PDF)</a>
               <p class="fine" id="donePreview" hidden>Preview copy of the site: nothing was sent.</p>
             </div>
@@ -489,7 +496,8 @@ const expect = [
   .sci .fields input { width: 100%; height: 52px; padding: 0 14px; border: 2px solid #d4d4d4; border-radius: 0; font: 17px "Inter", sans-serif; color: var(--ink); background: #fff; }
   .sci .fields input:focus { border-color: var(--ink); outline: none; }
   .sci .fields input[aria-invalid="true"] { border-color: var(--red); }
-  .sci .consent { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--mute); margin: 14px 0 18px; cursor: pointer; }
+  .sci .consent { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--mute); margin: 14px 0 0; cursor: pointer; }
+  .sci .consent + .btn { margin-top: 18px; }
   .sci .consent input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--red); flex: none; }
   .sci .get .btn { width: 100%; }
   .sci .err { color: var(--red); font-weight: 600; font-size: 15px; margin: 12px 0 0; }
@@ -805,7 +813,7 @@ const expect = [
         phone: "",
         interests: ["rehab"],
         consent: true,
-        news: false,
+        news: field("news").checked,
         website: val("website"),
       }),
     })
