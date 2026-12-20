@@ -178,16 +178,13 @@
 	}
 	respond @claudeElsewhere 404
 
-	# The Mobility 360 prototype (JAAH923/mobility360): Bruce's clickable app prototype at
-	# www.vhwpt.com/m360-preview/, unlisted and kept out of search and out of the visit log. Static
-	# files in /srv/sites/m360-preview/current, put there by that repo's deploy/deploy.sh. Once
-	# mymobility360.app is registered it gets its own site file and this route goes.
-	@m360Bare path /m360-preview
-	redir @m360Bare /m360-preview/ 308
-	handle_path /m360-preview/* {
-		root * /srv/sites/m360-preview/current
-		header X-Robots-Tag "noindex, nofollow"
-		file_server
+	# The Mobility 360 prototype used to live here at /m360-preview/. Since 2026-12-20 it has its own
+	# domain, https://mymobility360.app (site file in the JAAH923/mobility360 repo), so old links
+	# forward there, keeping the rest of the path. Kept out of the visit log above.
+	@m360Preview path /m360-preview /m360-preview/*
+	handle @m360Preview {
+		uri strip_prefix /m360-preview
+		redir https://mymobility360.app{uri} 301
 	}
 
 	# Only the booking form and the event sign-up run PHP. Any other .php path, and files that are not for the
