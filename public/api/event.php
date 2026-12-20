@@ -317,6 +317,12 @@ const GUIDES = [
   ],
 ];
 $newsText = isset(GUIDES[$event]['news']) ? GUIDES[$event]['news'] : NEWS;
+// Guide pages open with a 1-minute check ("which one sounds like you?"). The letter they tapped
+// (A, B, C, or "skip") is kept in the details column only. It is not put in Bruce's email.
+if (!$class && isset(GUIDES[$event])) {
+  $pick = is_string($in['pattern'] ?? null) ? $in['pattern'] : '';
+  if (in_array($pick, ['A', 'B', 'C', 'skip'], true)) $details = ['pattern' => $pick];
+}
 
 // Save first, so the sign-up survives even if the email does not go out.
 if (!is_dir($private)) @mkdir($private, 0700, true);
