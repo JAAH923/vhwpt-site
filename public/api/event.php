@@ -43,6 +43,9 @@
 // address or unit, email, the contact OK, and the participation acknowledgment and release, signed
 // by typing their name. The wording they agreed to, the typed signature and the date are kept in
 // the details column, so each row stands in for a signed paper sheet.
+//
+// Free-guide landing pages (/sciatica) post here as form "people" with their event tag. Their sign-ups
+// also get the guide by email (GUIDES below), whether or not the email to Bruce went out.
 declare(strict_types=1);
 
 header('Cache-Control: no-store');
@@ -349,6 +352,49 @@ if (is_array($cfg) && !empty($cfg['resend_key']) && !empty($cfg['from']) && !emp
   $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
   $sent = $code >= 200 && $code < 300;
 }
+// Free guides: people who sign up on a guide's landing page get the guide by email too, so they
+// still have it if they close the page before downloading. Keyed by the event tag the page sends.
+// Sent from Bruce's Resend account (the same settings as above), with replies going to Bruce.
+const GUIDES = [
+  'sciatica-guide' => [
+    'title' => 'Ease Your Sciatica',
+    'path'  => '/guides/ease-your-sciatica.pdf',
+    'start' => 'Print it, grab a pen and start with the safety check on page 2. Day 1 takes about 25 minutes.',
+  ],
+];
+$guideSent = null;   // null: not a guide sign-up; true or false: whether the guide email went out
+if ($people && !$class && $email !== '' && isset(GUIDES[$event]) && is_array($cfg) && !empty($cfg['resend_key']) && !empty($cfg['from'])) {
+  $g = GUIDES[$event];
+  $link = 'https://' . ($host !== '' ? $host : 'www.vhwpt.com') . $g['path'];
+  $first = preg_split('/\s+/u', $name, 2)[0] ?? $name;
+  $gSubject = ($test ? '[TEST] ' : '') . 'Your free guide: ' . $g['title'];
+  $gText = "Hi $first,\n\nThanks for asking for " . $g['title'] . ". Here is your copy:\n$link\n\n" . $g['start']
+         . "\n\nQuestions, or want a plan built for you? Reply to this email or call 1-954-299-6536 for a free 10-minute call.\n\n"
+         . "Dr. Bruce Valencia, DPT\nValencia Health & Wellness\nStrong Body. Strong Life.\n\n"
+         . "An educational wellness guide. It does not diagnose or treat. Follow your own doctor's advice.";
+  $gHtml = '<div style="font-family:-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;color:#1a1a1a;line-height:1.55;font-size:16px;max-width:520px">'
+         . '<p>Hi ' . htmlspecialchars($first) . ',</p>'
+         . '<p>Thanks for asking for <b>' . htmlspecialchars($g['title']) . '</b>. Here is your copy:</p>'
+         . '<p style="margin:24px 0"><a href="' . htmlspecialchars($link) . '" style="display:inline-block;background:#da291c;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 24px">Download the guide (PDF)</a></p>'
+         . '<p>' . htmlspecialchars($g['start']) . '</p>'
+         . '<p>Questions, or want a plan built for you? Reply to this email or call <a href="tel:19542996536" style="color:#da291c">1-954-299-6536</a> for a free 10-minute call.</p>'
+         . '<p style="margin-top:28px">Dr. Bruce Valencia, DPT<br>Valencia Health &amp; Wellness<br><b>Strong Body. Strong Life.</b></p>'
+         . '<p style="font-size:12px;color:#666;margin-top:28px">An educational wellness guide. It does not diagnose or treat. Follow your own doctor&#8217;s advice.</p>'
+         . '</div>';
+  $gMail = ['from' => $cfg['from'], 'to' => [$email], 'subject' => $gSubject, 'text' => $gText, 'html' => $gHtml];
+  if (!empty($cfg['to'])) $gMail['reply_to'] = $cfg['to'];
+  $ch = curl_init('https://api.resend.com/emails');
+  curl_setopt_array($ch, [
+    CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15,
+    CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $cfg['resend_key'], 'Content-Type: application/json'],
+    CURLOPT_POSTFIELDS => json_encode($gMail),
+  ]);
+  curl_exec($ch);
+  $gCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+  $guideSent = $gCode >= 200 && $gCode < 300;
+  if (!$guideSent) error_log('vhwpt guide email: HTTP ' . $gCode . ' for event ' . $event);
+}
+
 if ($sent && $db && $dbId !== null) {
   try { $db->prepare('UPDATE signups SET emailed = 1 WHERE id = ?')->execute([$dbId]); }
   catch (Throwable $e) { error_log('vhwpt event signups update: ' . $e->getMessage()); }
@@ -356,7 +402,7 @@ if ($sent && $db && $dbId !== null) {
 
 // The backup file: one line per sign-up, always written, in case the database is unavailable.
 $log = $private . '/vhwpt-event-signups.jsonl';
-$entry = ['at' => gmdate('c'), 'form' => $kind, 'host' => $host, 'test' => $test, 'answers' => $rows, 'details' => $details, 'emailed' => $sent, 'db_id' => $dbId];
+$entry = ['at' => gmdate('c'), 'form' => $kind, 'host' => $host, 'test' => $test, 'answers' => $rows, 'details' => $details, 'emailed' => $sent, 'guide_emailed' => $guideSent, 'db_id' => $dbId];
 $new = !is_file($log);
 $filed = @file_put_contents($log, json_encode($entry, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND | LOCK_EX) !== false;
 if ($new && $filed) @chmod($log, 0600);
