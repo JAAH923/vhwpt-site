@@ -386,7 +386,13 @@ if ($people && !$class && $email !== '' && isset(GUIDES[$event]) && is_array($cf
          . '<p style="margin-top:28px">Dr. Bruce Valencia, DPT<br>' . htmlspecialchars($g['brand']) . '<br><b>Strong Body. Strong Life.</b></p>'
          . '<p style="font-size:12px;color:#666;margin-top:28px">An educational wellness guide. It does not diagnose or treat. Follow your own doctor&#8217;s advice.</p>'
          . '</div>';
-  $gMail = ['from' => $cfg['from'], 'to' => [$email], 'subject' => $gSubject, 'text' => $gText, 'html' => $gHtml];
+  // Sent under the guide's own brand name (Empower 360), from the same address as Bruce's other mail.
+  $gFrom = $cfg['from'];
+  if (!empty(GUIDES[$event]['brand'])) {
+    $addr = preg_match('/<([^>]+)>/', $cfg['from'], $mm) ? $mm[1] : trim($cfg['from']);
+    $gFrom = GUIDES[$event]['brand'] . ' <' . $addr . '>';
+  }
+  $gMail = ['from' => $gFrom, 'to' => [$email], 'subject' => $gSubject, 'text' => $gText, 'html' => $gHtml];
   if (!empty($cfg['to'])) $gMail['reply_to'] = $cfg['to'];
   $ch = curl_init('https://api.resend.com/emails');
   curl_setopt_array($ch, [
