@@ -1,0 +1,837 @@
+---
+/**
+ * /sciatica: the landing page for Bruce's free guide "Ease Your Sciatica" (Empower 360).
+ *
+ * The guide's words are Bruce's, used as written (the 7-page guide, 2026-12-20). The "What is
+ * sciatica?" section is new, in plain words, for people who have the pain but not the word.
+ *
+ * Getting the guide: first name + email + the contact OK post to /api/event.php as form "people",
+ * event "sciatica-guide", the same endpoint the client sign-up uses. So each request is saved in the
+ * sign-ups database, emailed to Bruce and kept in the backup file, with no new server code. After a
+ * good answer the form turns into the download (public/guides/ease-your-sciatica.pdf). Off
+ * vhwpt.com (staging, local) nothing is sent and the download shows straight away.
+ * The second tick box (on by default) is the mailing list. Its wording must match GUIDES[...]['news'] in
+ * public/api/event.php, which stores it with the sign-up and adds the person to Bruce's Resend segment
+ * "Event sign-ups · Potential clients" (his free plan has no room for an Empower 360 segment).
+ *
+ * Motion, from Justin's Rolodex, restyled in the guide's colours: rdx-0016 Reveal (fade up 20 px,
+ * .6s / .65s, staggered), rdx-0015 Line draw (the nerve path draws itself, 1.5s),
+ * rdx-0054 Scroll-linked settle (the guide pages close in as you scroll, scale 1.2 to 1, smoothing
+ * .3) and rdx-0023 Floating pill (the "Get the free guide" pill rises in once the hero is gone,
+ * .45s, 16 px). Everything settles at once under reduced motion.
+ */
+import "../styles/site.css";
+import { practice } from "../data/site";
+
+const basePath = import.meta.env.BASE_URL.endsWith("/")
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+const withBase = (path = "") => `${basePath}${path.replace(/^\//, "")}`;
+
+const title = "Pain from your butt down your leg? Free sciatica guide | Dr. Bruce Valencia, DPT";
+const description =
+  "Pain from your butt down the back of your leg? Get Dr. Bruce Valencia's free guide. Find your pattern, build a 15-minute daily habit and get back to the things you love.";
+const pdf = withBase("/guides/ease-your-sciatica.pdf");
+const img = (n: string) => withBase(`/guides/sciatica/${n}.webp`);
+
+const patterns = [
+  {
+    letter: "A", name: "The Sitter", worse: "sitting, driving, bending", better: "standing, walking",
+    test: "Press-up", how: "Lie face down. Push your chest up, hips stay down. Hold 2 sec.", avoid: "lifting your hips.",
+  },
+  {
+    letter: "B", name: "The Stander", worse: "standing, long walks", better: "sitting, leaning forward",
+    test: "Knees to chest", how: "Lie on your back. Hug both knees in. Hold 3 sec.", avoid: "pulling hard.",
+  },
+  {
+    letter: "C", name: "The Pull", worse: "straightening the leg", better: "knee bent, resting",
+    test: "Nerve slider", how: "Sit tall. Straighten your leg as you look up. Bend it as you look down.", avoid: "holding the stretch.",
+  },
+];
+const steps = [
+  {
+    n: "1",
+    when: "Day 1 · 20 min",
+    name: "Find Your Starting Point",
+    text: "Score your pain, then try 3 simple tests. Learn which positions ease your symptoms and which ones stir them up.",
+  },
+  {
+    n: "2",
+    when: "Day 2 · 30 min, then 15 min a day",
+    name: "Build Strength in 15 Minutes",
+    text: "Ease your symptoms with your pattern move. Then build the hip and core strength that supports your back.",
+  },
+  {
+    n: "3",
+    when: "Day 3 · 20 min",
+    name: "Bring It Into Everyday Life",
+    text: "A 5-minute warm-up, a desk reset and a 4-week activity ladder, so you can walk, lift, play and train without a flare-up.",
+  },
+];
+const expect = [
+  { when: "Day 1", text: "You know your pattern and the move that eases your symptoms." },
+  { when: "Week 1", text: "Leg symptoms start to ease or move up. Mild back soreness is normal." },
+  { when: "Weeks 1 to 3", text: "Pain score drops 2 points or more. Your test move feels easier." },
+  { when: "Week 4 on", text: "Back to walking, workouts or the activity you miss." },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <!-- Out of search until Bruce signs off on the page. Remove this line to let Google in. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta property="og:title" content="Ease Your Sciatica: a free guide from Dr. Bruce Valencia, DPT" />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://www.vhwpt.com/sciatica" />
+    <meta property="og:image" content={`https://www.vhwpt.com/guides/sciatica/cover.webp`} />
+    <link rel="canonical" href="https://www.vhwpt.com/sciatica" />
+    <link rel="preload" href={withBase("/assets/fonts/bebas-neue-latin-400-normal.woff2")} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={withBase("/assets/fonts/inter-latin-700-normal.woff2")} as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href={withBase("/assets/fonts/fonts.css")} />
+    <link rel="icon" type="image/png" href={withBase("/assets/brand/valencia-health-wellness-icon.png?v=2")} />
+    <title>{title}</title>
+    <style set:html={`@font-face{font-family:'Bebas Neue';font-style:normal;font-weight:400;font-display:swap;src:url('${withBase("/assets/fonts/bebas-neue-latin-400-normal.woff2")}') format('woff2');}`}></style>
+  </head>
+
+  <body class="sci">
+    <a class="skip" href="#get">Skip to the free guide</a>
+
+    <!-- HERO -->
+    <header class="hero" id="top">
+      <div class="wrap"><p class="mark" data-rv>EMPOWER<span>360</span></p></div>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="kicker" data-rv>Free sciatica guide</p>
+          <h1 data-rv>Pain from your butt down <span>the back of your leg?</span></h1>
+          <p class="sub" data-rv>That’s often sciatica. Find what calms it in 15 minutes a day.</p>
+
+          <div class="get" id="get" data-rv>
+            <form id="guideForm" action={withBase("/api/event.php")} novalidate data-pdf={pdf}>
+              <div class="from">
+                <img src={withBase("/assets/photos/bruce-headshot-bw.webp")} alt="" width="56" height="56" />
+                <p><b>From {practice.doctor}</b><span>Physical Therapist and Health Coach</span></p>
+              </div>
+              <p class="get-h">Get the free guide</p>
+              <div class="fields">
+                <label>
+                  <span>First name</span>
+                  <input name="name" autocomplete="given-name" required maxlength="100" />
+                </label>
+                <label>
+                  <span>Email</span>
+                  <input name="email" type="email" autocomplete="email" inputmode="email" required maxlength="200" />
+                </label>
+              </div>
+              <!-- Bots fill in what people never see. -->
+              <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+              <label class="consent">
+                <input type="checkbox" name="consent" required />
+                <span>It’s OK for Bruce to contact me by phone, text or email about my sign-up.</span>
+              </label>
+              <label class="consent">
+                <input type="checkbox" name="news" checked />
+                <span>Also email me tips and news from Empower 360. Optional; unsubscribe anytime.</span>
+              </label>
+              <button class="btn" type="submit" id="guideSubmit">Send me the free guide</button>
+              <p class="err" id="guideErr" role="alert" hidden></p>
+              <p class="fine">Free. 7 printable pages. No spam.</p>
+            </form>
+
+            <div class="done" id="guideDone" hidden>
+              <p class="get-h">Your guide is ready<span id="doneName"></span></p>
+              <p>We also emailed you a copy. Print it, grab a pen and start with the safety check on page 2.</p>
+              <a class="btn" href={pdf} download>Download the guide (PDF)</a>
+              <p class="fine" id="donePreview" hidden>Preview copy of the site: nothing was sent.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+          <div class="disc"></div>
+          <img class="cover" src={img("cover")} alt="" width="540" height="699" fetchpriority="high" />
+        </div>
+      </div>
+      <div class="wrap byline">
+        <p><b>{practice.doctor}</b> Physical Therapist and Health Coach</p>
+        <p class="motto">Strong Body. Strong Life.</p>
+      </div>
+    </header>
+
+    <main id="content">
+      <!-- WHAT IS SCIATICA -->
+      <section class="what">
+        <div class="wrap what-grid">
+          <div>
+            <p class="eyebrow" data-rv>What is sciatica?</p>
+            <h2 data-rv>Why the pain runs down your leg</h2>
+            <p class="big" data-rv>
+              Maybe it shoots from your buttock to your calf. Maybe it burns all the way to your toes. Maybe it grabs you
+              every time you get out of the car. Doctors call it sciatica.
+            </p>
+            <p data-rv>
+              You have a long nerve on each side of your body called the sciatic nerve. It starts in your low back, runs
+              through your buttock and goes down the back of your leg to your foot. When something near your spine presses
+              on it or irritates it, you feel it along that path.
+            </p>
+
+            <div class="feel" data-rv>
+              <div>
+                <p class="eyebrow small">How it feels</p>
+                <ul>
+                  <li>Shooting or electric</li>
+                  <li>Burning</li>
+                  <li>Numb or tingling</li>
+                  <li>A deep ache, like a cramp that won’t let go</li>
+                </ul>
+              </div>
+              <div>
+                <p class="eyebrow small">When it hits</p>
+                <ul>
+                  <li>Getting out of the car or a chair</li>
+                  <li>Sitting through a long drive</li>
+                  <li>Getting out of bed in the morning</li>
+                  <li>Standing for a long time</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="good" data-rv>
+              <p class="eyebrow small">The one rule</p>
+              <p>
+                Watch your leg. It tells you how you’re doing. Symptoms moving up toward your back is a good sign. Symptoms moving further down the leg
+                means stop that move.
+              </p>
+            </div>
+          </div>
+
+          <figure class="nervefig" data-watch aria-label="The sciatic nerve runs from the low back, through the buttock, down the back of the leg to the foot.">
+            <svg viewBox="0 0 260 520" role="img" aria-hidden="true">
+              <g class="fig">
+                <circle cx="130" cy="46" r="30" />
+                <path d="M84 98 Q130 84 176 98 L186 214 Q190 252 178 262 L82 262 Q70 252 74 214 Z" />
+                <path d="M84 104 L52 214 L66 220 L96 128 Z" />
+                <path d="M176 104 L208 214 L194 220 L164 128 Z" />
+                <path d="M82 258 L178 258 L176 300 L136 300 L132 488 L104 488 L98 300 L84 300 Z" />
+                <path d="M136 300 L176 300 L162 488 L136 488 Z" />
+                <path d="M96 488 L134 488 L134 502 L90 502 Z" />
+                <path d="M134 488 L168 488 L174 502 L134 502 Z" />
+              </g>
+              <path class="nerve ghost" d="M150 214 Q160 240 156 272 Q152 330 150 380 Q148 440 152 496" />
+              <path class="nerve draw" pathLength="1" d="M112 214 Q100 240 104 272 Q110 330 112 380 Q114 440 110 496" />
+              <g class="pins">
+                <circle cx="112" cy="214" r="6" style="--d:.1s" />
+                <circle cx="104" cy="272" r="6" style="--d:.45s" />
+                <circle cx="111" cy="372" r="6" style="--d:.9s" />
+                <circle cx="110" cy="490" r="6" style="--d:1.35s" />
+              </g>
+            </svg>
+            <ol class="labels">
+              <li style="--y:41%; --d:.1s"><b>Low back</b> where the nerve starts</li>
+              <li style="--y:52%; --d:.45s"><b>Buttock</b> deep in the seat</li>
+              <li style="--y:71%; --d:.9s"><b>Back of the leg</b> thigh, knee, calf</li>
+              <li style="--y:93%; --d:1.35s"><b>Foot and toes</b> how far down it goes</li>
+            </ol>
+          </figure>
+        </div>
+      </section>
+
+      <!-- PATTERNS: a 1-minute check, a quick win before the form -->
+      <section class="patterns" id="check">
+        <div class="wrap">
+          <p class="eyebrow" data-rv>1-minute check · no sign-up</p>
+          <h2 data-rv>Which one sounds like you?</h2>
+          <p class="intro" data-rv>
+            Sciatica does not act the same in everyone. Tap the one that sounds most like your pain to see your pattern
+            and the move to test first.
+          </p>
+          <div class="cards" role="group" aria-label="Pick the pattern that sounds like you">
+            {
+              patterns.map((p, i) => (
+                <button type="button" class="card" data-rv data-pick={p.letter} aria-pressed="false" aria-controls="checkResult" style={`--i:${i}`}>
+                  <span class="k">Pattern {p.letter}</span>
+                  <span class="h3">{p.name}</span>
+                  <span class="row"><b>Worse:</b> {p.worse}</span>
+                  <span class="row"><b>Better:</b> {p.better}</span>
+                  <span class="tap">That’s me</span>
+                </button>
+              ))
+            }
+          </div>
+          <div class="result" id="checkResult" aria-live="polite">
+            {
+              patterns.map((p) => (
+                <div class="res" data-res={p.letter} hidden>
+                  <div>
+                    <p class="k">You sound like Pattern {p.letter} · {p.name}</p>
+                    <h3>Your first move to test: {p.test}</h3>
+                    <p class="how">{p.how} 10 slow reps.</p>
+                    <p><b>Avoid</b> {p.avoid}</p>
+                  </div>
+                  <div class="rule">
+                    <p class="k">Then watch your leg</p>
+                    <p><b>Up or eased:</b> that’s your pattern move.</p>
+                    <p><b>Further down:</b> skip it for now.</p>
+                    <p class="fine">Check the <a href="#safety">safety list</a> before you try it.</p>
+                  </div>
+                  <div class="next">
+                    <p>That’s step 1. The guide gives you the full 15-minute routine for your pattern, a warm-up and a 7-day tracker.</p>
+                    <a class="btn" href="#get" data-jump>Get the full 15-minute plan</a>
+                  </div>
+                </div>
+              ))
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- INSIDE THE GUIDE -->
+      <section class="inside">
+        <div class="wrap inside-grid">
+          <div class="pages" id="pages" aria-hidden="true">
+            <img class="pg pg-l" src={img("step-1")} alt="" width="540" height="699" decoding="async" />
+            <img class="pg pg-r" src={img("tracker")} alt="" width="540" height="699" decoding="async" />
+            <img class="pg pg-c" src={img("step-2")} alt="" width="540" height="699" decoding="async" />
+          </div>
+          <div>
+            <p class="eyebrow" data-rv>Inside the guide</p>
+            <h2 data-rv>3 steps. 15 minutes a day.</h2>
+            <p class="intro" data-rv>
+              Made for adults already diagnosed with sciatica. All you need is a mat-sized floor space, a sturdy chair and
+              a pen.
+            </p>
+            <ol class="gsteps">
+              {
+                steps.map((s, i) => (
+                  <li data-rv style={`--i:${i}`}>
+                    <span class="num">{s.n}</span>
+                    <div>
+                      <p class="when">{s.when}</p>
+                      <h3>{s.name}</h3>
+                      <p>{s.text}</p>
+                    </div>
+                  </li>
+                ))
+              }
+              <li data-rv style="--i:3">
+                <span class="num">+</span>
+                <div>
+                  <p class="when">Every day</p>
+                  <h3>Your 7-Day Tracker</h3>
+                  <p>One row a day. Watching the numbers drop keeps you going.</p>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- WHAT TO EXPECT -->
+      <section class="expect">
+        <div class="wrap">
+          <p class="eyebrow" data-rv>What to expect</p>
+          <h2 data-rv>Short and steady beats one long weekend session</h2>
+          <ol class="timeline">
+            {
+              expect.map((e, i) => (
+                <li data-rv style={`--i:${i}`}>
+                  <b>{e.when}</b>
+                  <p>{e.text}</p>
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+      </section>
+
+      <!-- SAFETY -->
+      <section class="safety" id="safety">
+        <div class="wrap">
+          <p class="eyebrow" data-rv>Safety check first</p>
+          <h2 data-rv>Before you start, check these</h2>
+          <div class="safe-grid">
+            <div class="safe er" data-rv>
+              <h3>Go to the ER now</h3>
+              <ul>
+                <li>New trouble controlling bladder or bowels</li>
+                <li>Numbness in the groin, inner thighs or seat area</li>
+                <li>Leg weakness that gets worse fast</li>
+              </ul>
+            </div>
+            <div class="safe" data-rv style="--i:1">
+              <h3>Call your doctor first</h3>
+              <ul>
+                <li>Pain started after a fall or accident</li>
+                <li>Fever, or weight loss without trying</li>
+                <li>A history of cancer</li>
+                <li>Night pain that no position eases</li>
+                <li>You are pregnant</li>
+              </ul>
+            </div>
+          </div>
+          <p class="clear" data-rv>None of these apply? You are clear to start.</p>
+        </div>
+      </section>
+
+      <!-- BRUCE -->
+      <section class="bruce">
+        <div class="wrap bruce-grid">
+          <img src={withBase("/assets/photos/bruce-headshot-bw.webp")} alt="Dr. Bruce Valencia" width="420" height="525" loading="lazy" data-rv />
+          <div>
+            <p class="eyebrow" data-rv>Who made this guide</p>
+            <h2 data-rv>{practice.doctor}</h2>
+            <p class="big" data-rv>Physical Therapist and Health Coach</p>
+            <p data-rv>
+              Doctor of Physical Therapy, ISSA-certified trainer and U.S. Navy veteran.
+            </p>
+            <p class="motto dark" data-rv>Strong Body. Strong Life.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLOSE -->
+      <section class="close">
+        <div class="wrap close-grid">
+          <div>
+            <p class="eyebrow red" data-rv>Your 15 minutes starts today</p>
+            <h2 data-rv>Get the free guide</h2>
+            <p class="lede" data-rv>
+              Find your pattern on day 1. Build your routine on day 2. Bring it into everyday life on day 3.
+            </p>
+            <a class="btn" href="#get" data-jump data-rv>Send me the free guide</a>
+          </div>
+          <div class="call" data-rv>
+            <p class="eyebrow red">Want a plan built for you?</p>
+            <h3>Book Your Free 10-Minute Call</h3>
+            <p>Bring your tracker. We confirm your pattern and map out your next step together.</p>
+            <a class="btn ghost" href={practice.phoneHref}>Call (954) 299-6536</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap">
+        <p class="mark">EMPOWER<span>360</span></p>
+        <p>{practice.doctor} · Strong Body. Strong Life.</p>
+        <p class="fine">An educational wellness guide. It does not diagnose or treat. Follow your own doctor’s advice.</p>
+      </div>
+    </footer>
+
+    <a class="pill" href="#get" data-jump id="pill">Get the free guide</a>
+  </body>
+</html>
+
+<style is:global>
+  .sci {
+    --ink: #1a1a1a;
+    --red: #da291c;
+    --red-dk: #b51f14;
+    --paper: #ffffff;
+    --soft: #f5f5f4;
+    --mute: #555555;
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --display: "Bebas Neue", "Impact", "Arial Narrow", sans-serif;
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 17px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .sci *,
+  .sci *::before,
+  .sci *::after { box-sizing: border-box; }
+  .sci .skip { position: absolute; left: -999px; top: 8px; z-index: 50; background: #fff; color: var(--ink); padding: 8px 12px; }
+  .sci .skip:focus { left: 8px; }
+  .sci :focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+  .sci .wrap { width: min(1160px, 100% - 48px); max-width: none; margin-inline: auto; padding: 0; }
+  .sci h1, .sci h2, .sci h3 { font-family: var(--display); font-weight: 400; letter-spacing: 0.01em; line-height: 0.95; margin: 0; }
+  .sci h2 { font-size: clamp(44px, 6vw, 72px); margin-bottom: 20px; text-wrap: balance; }
+  .sci h3 { font-size: 30px; }
+  .sci p { margin: 0 0 16px; }
+  .sci .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--red); margin-bottom: 14px; }
+  .sci .eyebrow.small { font-size: 12px; margin-bottom: 8px; }
+  .sci .big { font-size: 21px; line-height: 1.5; font-weight: 600; }
+  .sci .intro { font-size: 19px; max-width: 640px; color: #333; }
+  .sci section { padding: 120px 0; }
+
+  /* Buttons */
+  .sci .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 56px; padding: 0 28px; border: 0; border-radius: 0;
+    background: var(--red); color: #fff; font: 700 17px/1 "Inter", sans-serif; letter-spacing: 0.01em;
+    text-decoration: none; cursor: pointer; transition: background 0.2s ease, transform 0.2s var(--ease);
+  }
+  .sci .btn:hover { background: var(--red-dk); }
+  .sci .btn:active { transform: translateY(1px); }
+  .sci .btn[disabled] { opacity: 0.7; cursor: progress; }
+  .sci .btn.ghost { background: transparent; border: 2px solid #fff; }
+  .sci .btn.ghost:hover { background: #fff; color: var(--ink); }
+
+  /* Hero */
+  .sci .hero { background: var(--ink); color: #fff; overflow: hidden; position: relative; padding: 40px 0 0; }
+  .sci .hero-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 48px; align-items: center; }
+  .sci .mark { font-family: var(--display); font-size: 30px; letter-spacing: 0.06em; margin: 0 0 40px; }
+  .sci .mark span { color: var(--red); }
+  .sci .kicker { display: inline-block; align-self: flex-start; background: var(--red); color: #fff; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; padding: 7px 14px; margin-bottom: 18px; }
+  .sci h1 { font-size: clamp(60px, 7.4vw, 112px); line-height: 0.9; text-wrap: balance; }
+  .sci h1 span { display: block; color: var(--red); }
+  .sci .sub { font-size: clamp(22px, 2.4vw, 28px); font-weight: 700; line-height: 1.3; margin: 26px 0 32px; max-width: 560px; }
+  .sci .lede { font-size: 19px; color: #d4d4d4; max-width: 520px; }
+  .sci .stats { display: flex; gap: 16px; margin: 28px 0 36px; }
+  .sci .stats div { border: 2px solid #fff; padding: 12px 18px; min-width: 150px; }
+  .sci .stats b { display: block; font-family: var(--display); font-weight: 400; font-size: 36px; color: var(--red); line-height: 1; }
+  .sci .stats span { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+
+  .sci .get { background: #fff; color: var(--ink); padding: 28px; max-width: 560px; box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.6); scroll-margin-top: 24px; }
+  .sci .get-h { font-family: var(--display); font-size: 34px; line-height: 1; margin-bottom: 16px; }
+  .sci .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .sci .fields label span { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .sci .fields input { width: 100%; height: 52px; padding: 0 14px; border: 2px solid #d4d4d4; border-radius: 0; font: 17px "Inter", sans-serif; color: var(--ink); background: #fff; }
+  .sci .fields input:focus { border-color: var(--ink); outline: none; }
+  .sci .fields input[aria-invalid="true"] { border-color: var(--red); }
+  .sci .consent { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--mute); margin: 14px 0 0; cursor: pointer; }
+  .sci .consent + .btn { margin-top: 18px; }
+  .sci .consent input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--red); flex: none; }
+  .sci .get .btn { width: 100%; }
+  .sci .err { color: var(--red); font-weight: 600; font-size: 15px; margin: 12px 0 0; }
+  .sci .fine { font-size: 13px; color: var(--mute); margin: 12px 0 0; }
+  .sci .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  .sci .done p { font-size: 17px; }
+
+  .sci .hero-art { position: relative; align-self: stretch; min-height: 620px; display: grid; place-items: center; }
+  .sci .disc { position: absolute; width: 118%; aspect-ratio: 1; border-radius: 50%; background: var(--red); right: -38%; top: 50%; translate: 0 -50%; animation: disc 1.1s var(--ease) both; }
+  .sci .cover { position: relative; width: min(440px, 100%); height: auto; rotate: -4deg; box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.7); animation: cover 1s var(--ease) 0.25s both; }
+  @keyframes disc { from { scale: 0.6; opacity: 0; } }
+  @keyframes cover { from { opacity: 0; transform: translateY(40px) rotate(6deg); } }
+
+  .sci .byline { display: flex; justify-content: space-between; align-items: center; gap: 16px; border-top: 1px solid #3a3a3a; padding: 22px 0 26px; margin-top: 48px; position: relative; }
+  .sci .byline p { margin: 0; color: #bdbdbd; font-size: 15px; }
+  .sci .byline b { color: #fff; margin-right: 8px; }
+  .sci .motto { font-family: var(--display); font-size: 28px; letter-spacing: 0.04em; color: #fff !important; }
+  .sci .motto.dark { color: var(--ink) !important; margin-top: 12px; }
+
+  /* What is sciatica */
+  .sci .what-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 64px; align-items: start; }
+  .sci .feel { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 32px 0; padding: 28px; background: var(--soft); }
+  .sci .feel ul { margin: 0; padding: 0; list-style: none; }
+  .sci .feel li { padding: 6px 0 6px 22px; position: relative; font-weight: 600; }
+  .sci .feel li::before { content: ""; position: absolute; left: 0; top: 15px; width: 10px; height: 2px; background: var(--red); }
+  .sci .good { border-left: 4px solid var(--red); padding: 4px 0 4px 22px; }
+  .sci .good p:last-child { margin: 0; font-size: 18px; }
+
+  .sci .nervefig { position: sticky; top: 40px; margin: 0; display: grid; grid-template-columns: 250px 1fr; gap: 16px; align-items: stretch; }
+  .sci .nervefig svg { width: 100%; height: auto; overflow: visible; }
+  .sci .fig { fill: #e7e5e4; }
+  .sci .nerve { fill: none; stroke-width: 6; stroke-linecap: round; }
+  .sci .nerve.ghost { stroke: #d6d3d1; stroke-dasharray: 2 10; }
+  .sci .nerve.draw { stroke: var(--red); stroke-dasharray: 1; stroke-dashoffset: 0; }
+  .sci.live .nervefig:not(.seen) .nerve.draw { stroke-dashoffset: 1; }
+  .sci .nervefig.seen .nerve.draw { animation: draw 1.5s ease-in-out both; }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  .sci .pins circle { fill: #fff; stroke: var(--red); stroke-width: 4; }
+  .sci .labels { position: relative; list-style: none; margin: 0; padding: 0; }
+  .sci .labels li { position: absolute; top: var(--y); translate: 0 -50%; font-size: 14px; line-height: 1.35; color: var(--mute); }
+  .sci .labels b { display: block; color: var(--ink); font-size: 15px; }
+  .sci.live .nervefig:not(.seen) .pins circle,
+  .sci.live .nervefig:not(.seen) .labels li { opacity: 0; }
+  .sci .nervefig.seen .pins circle,
+  .sci .nervefig.seen .labels li { animation: pop 0.5s var(--ease) var(--d) both; }
+  .sci .nervefig.seen .pins circle { transform-box: fill-box; transform-origin: center; }
+  @keyframes pop { from { opacity: 0; transform: translateX(-8px); } }
+
+  /* Patterns */
+  .sci .patterns { background: var(--soft); }
+  .sci .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 40px; }
+  .sci .card { display: flex; flex-direction: column; align-items: flex-start; text-align: left; font: inherit; color: inherit; background: #fff; border: 0; border-top: 6px solid var(--ink); padding: 28px; cursor: pointer; transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease), background 0.2s ease; }
+  .sci .card:hover { transform: translateY(-4px); box-shadow: 0 24px 40px -24px rgba(0, 0, 0, 0.35); border-top-color: var(--red); }
+  .sci .card[aria-pressed="true"] { background: var(--ink); color: #fff; border-top-color: var(--red); }
+  .sci .k { display: block; color: var(--red); font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 6px; }
+  .sci .card .h3 { font-family: var(--display); font-size: 40px; line-height: 0.95; margin-bottom: 14px; }
+  .sci .card .row { display: block; margin-bottom: 6px; }
+  .sci .card .tap { margin-top: auto; padding-top: 14px; font-weight: 700; font-size: 15px; color: var(--red); }
+  .sci .card .tap::after { content: " →"; }
+  .sci .card[aria-pressed="true"] .tap::after { content: " ✓"; }
+  .sci .result { margin-top: 20px; }
+  .sci .res { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 28px; background: #fff; border-left: 6px solid var(--red); padding: 32px; animation: resIn 0.5s var(--ease) both; }
+  .sci .res h3 { font-size: 40px; margin-bottom: 12px; }
+  .sci .res .how { font-size: 19px; font-weight: 600; }
+  .sci .res p { margin-bottom: 8px; }
+  .sci .res .fine a { color: var(--red); font-weight: 700; }
+  .sci .res .next .btn { margin-top: 8px; }
+  .sci .res[hidden] { display: none; }
+  @keyframes resIn { from { opacity: 0; transform: translateY(12px); } }
+  .sci .from { display: flex; gap: 12px; align-items: center; margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid #e5e5e5; }
+  .sci .from img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; flex: none; }
+  .sci .from p { margin: 0; font-size: 14px; line-height: 1.35; color: var(--mute); }
+  .sci .from b { display: block; color: var(--ink); font-size: 16px; }
+
+  /* Inside */
+  .sci .inside-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: center; }
+  .sci .pages { position: relative; aspect-ratio: 1 / 1; }
+  .sci .pg { position: absolute; width: 58%; height: auto; top: 50%; left: 50%; box-shadow: 0 30px 60px -28px rgba(0, 0, 0, 0.45); background: #fff; will-change: transform; }
+  .sci .pg-l { transform: translate(-92%, -50%) rotate(-7deg); }
+  .sci .pg-r { transform: translate(-8%, -50%) rotate(7deg); }
+  .sci .pg-c { transform: translate(-50%, -52%); }
+  .sci .gsteps { list-style: none; padding: 0; margin: 32px 0 0; display: grid; gap: 24px; }
+  .sci .gsteps li { display: grid; grid-template-columns: 64px 1fr; gap: 18px; align-items: start; }
+  .sci .num { font-family: var(--display); font-size: 64px; line-height: 0.8; color: var(--red); }
+  .sci .when { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mute); margin-bottom: 4px; }
+  .sci .gsteps h3 { margin-bottom: 6px; }
+  .sci .gsteps p:last-child { margin: 0; }
+
+  /* Expect */
+  .sci .expect { background: var(--ink); color: #fff; }
+  .sci .timeline { list-style: none; padding: 0; margin: 48px 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border-top: 2px solid #3a3a3a; }
+  .sci .timeline li { padding: 28px 24px 0 0; position: relative; }
+  .sci .timeline li::before { content: ""; position: absolute; top: -9px; left: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--red); }
+  .sci .timeline b { display: block; font-family: var(--display); font-weight: 400; font-size: 34px; margin-bottom: 8px; }
+  .sci .timeline p { color: #d4d4d4; }
+
+  /* Safety */
+  .sci .safe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 32px; }
+  .sci .safe { border: 2px solid var(--ink); padding: 28px; }
+  .sci .safe.er { background: var(--red); border-color: var(--red); color: #fff; }
+  .sci .safe h3 { margin-bottom: 14px; }
+  .sci .safe ul { margin: 0; padding-left: 20px; }
+  .sci .safe li { margin-bottom: 6px; }
+  .sci .clear { font-weight: 700; font-size: 19px; margin-top: 24px; }
+
+  /* Bruce */
+  .sci .bruce { background: var(--soft); }
+  .sci .bruce-grid { display: grid; grid-template-columns: 380px 1fr; gap: 64px; align-items: center; }
+  .sci .bruce img { width: 100%; height: auto; display: block; }
+
+  /* Close */
+  .sci .close { background: var(--ink); color: #fff; position: relative; overflow: hidden; }
+  .sci .close::after { content: ""; position: absolute; width: 520px; aspect-ratio: 1; border-radius: 50%; background: var(--red); right: -200px; top: -220px; opacity: 0.95; }
+  .sci .close-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 64px; align-items: end; position: relative; z-index: 1; }
+  .sci .close .lede { margin-bottom: 28px; }
+  .sci .eyebrow.red { color: var(--red); }
+  .sci .call { border: 2px solid #3a3a3a; padding: 32px; background: rgba(26, 26, 26, 0.85); }
+  .sci .call h3 { font-size: 40px; margin-bottom: 12px; }
+  .sci .call p { color: #d4d4d4; }
+
+  .sci .foot { background: #111; color: #bdbdbd; padding: 40px 0 120px; font-size: 14px; }
+  .sci .foot .mark { color: #fff; margin-bottom: 8px; font-size: 26px; }
+  .sci .foot p { margin-bottom: 6px; }
+
+  /* rdx-0023 Floating pill */
+  .sci .pill {
+    position: fixed; left: 50%; bottom: 20px; z-index: 40; translate: -50% 0;
+    background: var(--red); color: #fff; text-decoration: none; font-weight: 700; font-size: 16px;
+    padding: 14px 26px; border-radius: 999px; box-shadow: 0 16px 30px -12px rgba(0, 0, 0, 0.5);
+    opacity: 0; transform: translateY(16px); pointer-events: none;
+    transition: opacity 0.35s ease, transform 0.45s var(--ease);
+  }
+  .sci .pill.on { opacity: 1; transform: none; pointer-events: auto; }
+
+  /* rdx-0016 Reveal: fade in while rising 20 px, staggered */
+  .sci.live [data-rv] { opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease, transform 0.65s var(--ease); transition-delay: calc(var(--i, 0) * 90ms); }
+  .sci.live [data-rv].seen { opacity: 1; transform: none; }
+
+  @media (max-width: 960px) {
+    .sci section { padding: 80px 0; }
+    .sci .hero-grid, .sci .what-grid, .sci .inside-grid, .sci .bruce-grid, .sci .close-grid { grid-template-columns: 1fr; }
+    .sci .hero-art { order: -1; min-height: 0; padding: 8px 0 24px; }
+    .sci .hero-art .cover { width: min(240px, 62%); }
+    .sci .disc { width: 90%; right: -30%; }
+    .sci .mark { margin-bottom: 8px; }
+    .sci .hero-copy { display: flex; flex-direction: column; }
+    .sci .nervefig { position: relative; top: 0; max-width: 420px; }
+    .sci .cards, .sci .safe-grid, .sci .res { grid-template-columns: 1fr; }
+    .sci .timeline { grid-template-columns: 1fr 1fr; row-gap: 32px; }
+    .sci .bruce-grid img { max-width: 320px; }
+    .sci .inside-grid .pages { max-width: 520px; width: 100%; margin: 0 auto; }
+  }
+  @media (max-width: 600px) {
+    .sci { font-size: 16px; }
+    .sci .wrap { width: min(1160px, 100% - 32px); }
+    .sci .fields { grid-template-columns: 1fr; }
+    .sci .get { padding: 22px; }
+    .sci .stats div { min-width: 0; flex: 1; }
+    .sci .feel { grid-template-columns: 1fr; padding: 22px; }
+    .sci .byline { flex-direction: column; align-items: flex-start; }
+    .sci .timeline { grid-template-columns: 1fr; }
+    .sci .nervefig { grid-template-columns: 180px 1fr; }
+    .sci .labels li { font-size: 12.5px; line-height: 1.25; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sci *, .sci *::before, .sci *::after { animation: none !important; transition: none !important; }
+    .sci [data-rv] { opacity: 1 !important; transform: none !important; }
+  }
+</style>
+
+<script>
+  const body = document.body;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // rdx-0016 Reveal and rdx-0015 Line draw: mark blocks as seen when they scroll into view.
+  const watched = [...document.querySelectorAll<HTMLElement>("[data-rv],[data-watch]")];
+  if (calm || !("IntersectionObserver" in window)) {
+    watched.forEach((el) => el.classList.add("seen"));
+  } else {
+    body.classList.add("live");
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add("seen");
+            io.unobserve(e.target);
+          }
+        });
+      },
+      { threshold: 0.18, rootMargin: "0px 0px -8% 0px" },
+    );
+    watched.forEach((el) => io.observe(el));
+  }
+
+  // rdx-0023 Floating pill: rises in once the hero has scrolled away, hides near the form or the close.
+  const pill = document.getElementById("pill")!;
+  const hero = document.getElementById("top")!;
+  const close = document.querySelector(".close")!;
+  let heroGone = false;
+  let closeIn = false;
+  const setPill = () => pill.classList.toggle("on", heroGone && !closeIn);
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([e]) => { heroGone = !e.isIntersecting; setPill(); }, { threshold: 0.05 }).observe(hero);
+    new IntersectionObserver(([e]) => { closeIn = e.isIntersecting; setPill(); }).observe(close);
+  }
+
+  // Buttons that lead to the form put the cursor in the first box.
+  document.querySelectorAll<HTMLAnchorElement>("[data-jump]").forEach((a) =>
+    a.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      document.getElementById("get")!.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" });
+      const first = document.querySelector<HTMLInputElement>("#guideForm input[name=name]");
+      if (first && !document.getElementById("guideForm")!.hidden) setTimeout(() => first.focus({ preventScroll: true }), calm ? 0 : 500);
+    }),
+  );
+
+  // The 1-minute check: tapping a pattern shows that pattern's first move. No sign-up, nothing sent.
+  const picks = [...document.querySelectorAll<HTMLButtonElement>("[data-pick]")];
+  const results = [...document.querySelectorAll<HTMLElement>("[data-res]")];
+  picks.forEach((b) =>
+    b.addEventListener("click", () => {
+      const k = b.dataset.pick;
+      picks.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      results.forEach((r) => (r.hidden = r.dataset.res !== k));
+      const shown = results.find((r) => !r.hidden);
+      if (shown && shown.getBoundingClientRect().top > innerHeight * 0.7)
+        shown.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" });
+    }),
+  );
+
+  // rdx-0054 Scroll-linked settle: the three guide pages close in as the section rises.
+  const pages = document.getElementById("pages");
+  if (pages && !calm) {
+    const [L, R, C] = [".pg-l", ".pg-r", ".pg-c"].map((s) => pages.querySelector<HTMLElement>(s)!);
+    let cur = 0, target = 0, raf = 0;
+    const step = () => {
+      cur += (target - cur) * 0.3;
+      if (Math.abs(target - cur) < 0.002) cur = target;
+      const open = 1 - cur; // 1 = spread out, 0 = settled
+      const sc = 1.2 - 0.2 * cur;
+      L.style.transform = `translate(${-92 - 30 * open}%, -50%) rotate(${-7 - 6 * open}deg) scale(${sc})`;
+      R.style.transform = `translate(${-8 + 30 * open}%, -50%) rotate(${7 + 6 * open}deg) scale(${sc})`;
+      C.style.transform = `translate(-50%, ${-52 + 8 * open}%) scale(${sc})`;
+      raf = cur === target ? 0 : requestAnimationFrame(step);
+    };
+    const read = () => {
+      const vh = window.innerHeight || 800;
+      const r = pages.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, (vh - r.top) / (vh * 0.75)));
+      target = -(Math.cos(Math.PI * p) - 1) / 2;
+      if (!raf) raf = requestAnimationFrame(step);
+    };
+    addEventListener("scroll", read, { passive: true });
+    addEventListener("resize", read);
+    read();
+  }
+
+  // The form: saved with the client sign-ups (form "people", event "sciatica-guide"), then the download.
+  const form = document.getElementById("guideForm") as HTMLFormElement;
+  const done = document.getElementById("guideDone")!;
+  const err = document.getElementById("guideErr")!;
+  const submit = document.getElementById("guideSubmit") as HTMLButtonElement;
+  const home = /(^|\.)vhwpt\.com$/.test(location.hostname);
+  const test = location.hostname === "3.226.58.165";
+  const live = home || test;
+  const field = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+  const val = (n: string) => field(n).value.trim();
+  const FAILED = "That didn’t go through. Please try again, or call 1-954-299-6536 or email info@vhwpt.com.";
+  let sending = false;
+
+  function showDone(name: string, preview: boolean) {
+    form.hidden = true;
+    done.hidden = false;
+    document.getElementById("doneName")!.textContent = name ? `, ${name}` : "";
+    document.getElementById("donePreview")!.hidden = !preview;
+    done.querySelector<HTMLAnchorElement>("a")!.focus({ preventScroll: true });
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (sending) return;
+    const problems: string[] = [];
+    const nameOk = val("name").length > 0;
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val("email"));
+    const consentOk = field("consent").checked;
+    field("name").setAttribute("aria-invalid", String(!nameOk));
+    field("email").setAttribute("aria-invalid", String(!emailOk));
+    if (!nameOk) problems.push("your first name");
+    if (!emailOk) problems.push("a working email");
+    if (!consentOk) problems.push("the OK box");
+    if (problems.length) {
+      err.textContent = `Please add ${problems.join(", ")}.`;
+      err.hidden = false;
+      return;
+    }
+    err.hidden = true;
+    if (!live) return showDone(val("name"), true);
+
+    sending = true;
+    submit.disabled = true;
+    submit.textContent = "Sending";
+    const ctl = new AbortController();
+    const giveUp = window.setTimeout(() => ctl.abort(), 15000);
+    fetch(form.action, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: ctl.signal,
+      body: JSON.stringify({
+        form: "people",
+        event: "sciatica-guide",
+        name: val("name"),
+        email: val("email"),
+        phone: "",
+        interests: ["rehab"],
+        consent: true,
+        news: field("news").checked,
+        website: val("website"),
+      }),
+    })
+      .then((r) => r.json().catch(() => ({ ok: false })))
+      .then((j: { ok?: boolean; error?: string }) => {
+        if (j && j.ok) return showDone(val("name"), false);
+        err.textContent = (j && j.error) || FAILED;
+        err.hidden = false;
+      })
+      .catch(() => {
+        err.textContent = FAILED;
+        err.hidden = false;
+      })
+      .then(() => {
+        clearTimeout(giveUp);
+        sending = false;
+        submit.disabled = false;
+        submit.textContent = "Send me the free guide";
+      });
+  });
+</script>
