@@ -1,5 +1,5 @@
 <?php
-// admin.vhwpt.com/admin/signups: Bruce's list of event and class sign-ups, behind the admin sign-in.
+// admin.vhwpt.com/admin/signups: Bruce's list of event, class and free-guide sign-ups, behind the admin sign-in.
 //
 // Caddy serves this only under /admin/ on admin.vhwpt.com (deploy/lightsail/sites/vhwpt.caddy), after
 // its sign-in check (admin-auth.php). This file checks the sign-in cookie again itself, and anything
@@ -31,6 +31,11 @@ $file = admin_private_dir() . '/vhwpt-signups.sqlite';
 
 $h = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES);
 $FORMS = ['class' => 'Class sign-up', 'people' => 'Event: clients', 'pros' => 'Event: partners'];
+// Free guides post as form "people" with their own event tag (event.php GUIDES). They get a plain name
+// here and always show in the filter, even before the first real sign-up, so Bruce can find them.
+$GUIDES = ['sciatica-guide' => 'Free guide: Ease Your Sciatica'];
+$PATTERNS = ['A' => 'A · The Sitter', 'B' => 'B · The Stander', 'C' => 'C · The Pull', 'skip' => 'Skipped the check'];
+$evName = fn($e) => $GUIDES[$e] ?? $e;
 
 $rows = [];
 $events = [];
@@ -43,6 +48,9 @@ if (!is_file($file) || !extension_loaded('pdo_sqlite')) {
     $cols = array_column($db->query('PRAGMA table_info(signups)')->fetchAll(PDO::FETCH_ASSOC), 'name');
     $has = fn($c) => in_array($c, $cols, true);
     $events = $db->query("SELECT event, COUNT(*) n FROM signups WHERE test = 0 AND event IS NOT NULL GROUP BY event ORDER BY MAX(id) DESC")->fetchAll(PDO::FETCH_ASSOC);
+    foreach (array_keys($GUIDES) as $g) {
+      if (!in_array($g, array_column($events, 'event'), true)) $events[] = ['event' => $g, 'n' => 0];
+    }
     $where = [];
     $args = [];
     if (($_GET['tests'] ?? '') !== '1') $where[] = 'test = 0';
@@ -52,6 +60,7 @@ if (!is_file($file) || !extension_loaded('pdo_sqlite')) {
     if (isset($FORMS[$fm])) { $where[] = 'form = ?'; $args[] = $fm; }
     $sql = 'SELECT id, created_at, form, event, test, name, organization, role, topics, phone, email, '
          . ($has('address') ? 'address, details, ' : 'NULL address, NULL details, ')
+         . ($has('news_optin') ? 'news_optin, ' : 'NULL news_optin, ')
          . 'emailed, ' . ($has('resend_contact_id') ? 'resend_contact_id, resend_error' : 'NULL resend_contact_id, NULL resend_error')
          . ' FROM signups' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY id DESC LIMIT 2000';
     $st = $db->prepare($sql);
@@ -73,8 +82,8 @@ foreach ($rows as $r) {
   catch (Throwable $e) { $when = (string) $r['created_at']; }
   $flat[] = [
     'When'           => $when,
-    'Event'          => (string) ($r['event'] ?? ''),
-    'Form'           => $FORMS[$r['form']] ?? (string) $r['form'],
+    'Event'          => $evName((string) ($r['event'] ?? '')),
+    'Form'           => isset($GUIDES[$r['event'] ?? '']) ? 'Free guide' : ($FORMS[$r['form']] ?? (string) $r['form']),
     'Name'           => (string) $r['name'],
     'Phone'          => (string) ($r['phone'] ?? ''),
     'Email'          => (string) ($r['email'] ?? ''),
@@ -83,6 +92,8 @@ foreach ($rows as $r) {
     'Free screening' => $r['form'] === 'class' ? (!empty($d['screening']) ? 'YES, call' : 'No') : '',
     'Interested in'  => implode(', ', array_map('strval', (array) $topics)),
     'Facility / role'=> trim(($r['organization'] ?? '') . (($r['organization'] ?? '') && ($r['role'] ?? '') ? ', ' : '') . ($r['role'] ?? '')),
+    'Pattern'        => isset($d['pattern']) ? ($PATTERNS[$d['pattern']] ?? (string) $d['pattern']) : '',
+    'Mailing list'   => $r['news_optin'] === null ? '' : ($r['news_optin'] ? 'Yes' : 'No'),
     'Signed release' => !empty($d['signature']) ? $d['signature'] . ' (' . ($d['signed_on'] ?? '') . ')' : '',
     'Emailed to Bruce' => $r['emailed'] ? 'Yes' : 'No',
     'In Resend'      => $r['resend_contact_id'] ? 'Yes' : ($r['resend_error'] ? 'Error' : ''),
@@ -143,9 +154,9 @@ $coming = count(array_filter($flat, fn($f) => $f['Coming'] === 'Yes'));
   <h1>Sign-ups</h1>
   <form class="filters" method="get" action="/admin/signups">
     <select name="event" onchange="this.form.submit()" aria-label="Event">
-      <option value="">All events</option>
+      <option value="">All events and guides</option>
       <?php foreach ($events as $e): ?>
-        <option value="<?= $h($e['event']) ?>" <?= $ev === $e['event'] ? 'selected' : '' ?>><?= $h($e['event']) ?> (<?= (int) $e['n'] ?>)</option>
+        <option value="<?= $h($e['event']) ?>" <?= $ev === $e['event'] ? 'selected' : '' ?>><?= $h($evName($e['event'])) ?> (<?= (int) $e['n'] ?>)</option>
       <?php endforeach; ?>
     </select>
     <select name="form" onchange="this.form.submit()" aria-label="Form">
