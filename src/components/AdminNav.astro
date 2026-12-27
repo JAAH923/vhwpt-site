@@ -1,0 +1,61 @@
+---
+/**
+ * The admin sidebar (a menu bar on phones). One copy for every admin page: the home page uses this
+ * component, and public/api/admin-signups.php reads the same markup from /admin/nav/index.html
+ * (src/pages/admin/nav.astro). The page you are on gets aria-current from its data-nav name.
+ * Styles: public/assets/admin/admin.css.
+ */
+export interface Props {
+  current?: string;
+}
+const { current } = Astro.props;
+
+const groups = [
+  { title: "", items: [{ id: "home", href: "/admin/", label: "Home" }] },
+  {
+    title: "People",
+    items: [
+      { id: "all", href: "/admin/signups", label: "All sign-ups" },
+      { id: "guide", href: "/admin/signups?event=sciatica-guide", label: "Free guide" },
+      { id: "people", href: "/admin/signups?form=people", label: "Clients" },
+      { id: "pros", href: "/admin/signups?form=pros", label: "Partners" },
+      { id: "class", href: "/admin/signups?form=class", label: "Classes" },
+    ],
+  },
+  {
+    title: "Tools",
+    items: [
+      { id: "share", href: "/admin/#share", label: "Links to share" },
+      { id: "print", href: "/admin/#print", label: "Print files" },
+      { id: "mail", href: "https://www.vhwpt.com/mail/", label: "Email", out: true },
+      { id: "site", href: "https://www.vhwpt.com/", label: "Website", out: true },
+    ],
+  },
+];
+---
+
+<aside class="side">
+  <a class="side-brand" href="/admin/">
+    <img src="/assets/brand/valencia-health-wellness-icon.png" alt="" width="40" height="40" />
+    <span>Valencia Health &amp; Wellness<small>Admin</small></span>
+  </a>
+  <button class="side-toggle" type="button" aria-expanded="false" aria-controls="side-menu" onclick="var o=this.getAttribute('aria-expanded')!=='true';this.setAttribute('aria-expanded',o)">Menu</button>
+  <nav id="side-menu" class="side-menu" aria-label="Admin">
+    {groups.map((g) => (
+      <div class="side-group">
+        {g.title && <p class="side-title">{g.title}</p>}
+        {g.items.map((i) => (
+          <a
+            href={i.href}
+            data-nav={i.id}
+            aria-current={i.id === current ? "page" : undefined}
+            target={i.out ? "_blank" : undefined}
+            rel={i.out ? "noopener" : undefined}
+            onclick="var t=document.querySelector('.side-toggle');t&&t.setAttribute('aria-expanded','false')"
+          >{i.label}{i.out && <span class="side-out" aria-label="opens in a new tab">↗</span>}</a>
+        ))}
+      </div>
+    ))}
+    <a class="side-exit" href="/logout">Sign out</a>
+  </nav>
+</aside>

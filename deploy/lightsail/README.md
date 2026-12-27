@@ -100,6 +100,7 @@ event, with a CSV download for Excel (`public/api/admin-signups.php`, read only)
 | Staying signed in | One cookie, `__Host-vhwpt_admin` (Secure, HttpOnly, SameSite=Lax, 12 hours, a new random id each sign-in), signed with HMAC-SHA256. The key, `private/vhwpt-admin-secret.key`, is made by PHP on first use. **Deleting that file signs everyone out.** |
 | Gate | Caddy's `forward_auth` asks `admin-auth.php?check=1` before every `/admin` page and the CSV. Signed out: pages redirect to `/login?next=...`, the CSV answers 401. `admin-signups.php` also checks the cookie itself. |
 | Lockout | `admin-auth.php`: 5 wrong tries in 15 minutes from one address, then that address waits (429) until 15 minutes have passed (`private/vhwpt-admin-logins.sqlite`, addresses only). fail2ban jail `vhwpt-admin` also counts failed `POST /login` (401 or 429) in `/var/log/caddy/vhwpt-admin.log` and bans for an hour, doubling for repeat offenders (the ban goes into Caddy, see below). |
+| Pages | Home (`src/pages/admin/index.astro`) is static and holds no names; it asks `/admin/signups?view=summary` for the counts and latest sign-ups. Every page shares the menu in `src/components/AdminNav.astro` (PHP reads it from `/admin/nav/index.html`) and `public/assets/admin/admin.css`. A new page only needs its menu line there. |
 | Out of search | `noindex` on every page, and `X-Robots-Tag` from Caddy. |
 
 Install or update the server side (after deploy.sh has put the branch in `/srv/sites/vhwpt/repo`):
