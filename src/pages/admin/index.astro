@@ -1,48 +1,216 @@
 ---
 /**
- * Bruce's admin area: admin.vhwpt.com/admin, behind the sign-in page at admin.vhwpt.com/login
+ * Bruce's admin home: admin.vhwpt.com/admin, behind the sign-in page at admin.vhwpt.com/login
  * (public/api/admin-auth.php; Caddy checks the sign-in before serving this page; see
  * deploy/lightsail/README.md, "Admin area"). www.vhwpt.com/admin redirects here.
- * Sign-ups are a PHP page (public/api/admin-signups.php), served at /admin/signups.
+ *
+ * The page itself is static and holds no names. After it loads it asks
+ * /admin/signups?view=summary (public/api/admin-signups.php, which checks the sign-in again) for the
+ * counts and the latest sign-ups. With no answer, as on staging, it says so and the rest still works.
  */
-import Kiosk from "../../layouts/Kiosk.astro";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import AdminNav from "../../components/AdminNav.astro";
+import { meadows20261217 } from "../../data/events";
 
-const sections = [
-  { href: "/admin/signups", title: "Sign-ups", text: "Everyone who signed up for a class or event. Filter by event, see who wants a free screening, download for Excel." },
-  { href: "/admin/signups?form=class", title: "Class sign-ups", text: "Only the class registrations (The Meadows)." },
-  { href: "https://www.vhwpt.com/events/meadows-2026-12-17/", title: "Dec 17 class page", text: "The registration page to send people. Short link: vhwpt.com/meadows" },
-  { href: "https://www.vhwpt.com/banner/", title: "Banners and print files", text: "Table banner PDFs and pictures for Office Depot and Vistaprint." },
+const css = createHash("md5").update(readFileSync("public/assets/admin/admin.css")).digest("hex").slice(0, 8);
+const www = "https://www.vhwpt.com";
+
+const share = [
+  { title: "Free sciatica guide", use: "Send to anyone with pain down the leg. They get the guide by email.", path: "/sciatica/" },
+  { title: "Client sign-up", use: "For patients and families you meet. Works on an iPad at your table.", path: "/signup/clients/" },
+  { title: "Partner sign-up", use: "For facility owners, therapists and people who refer to you.", path: "/signup/partners/" },
+  { title: "Booking form", use: "For someone ready to start. Requests come to your email.", path: "/book/" },
+  { title: `Class: ${meadows20261217.title}`, use: `${meadows20261217.when}, ${meadows20261217.time}, ${meadows20261217.place}.`, path: `/events/${meadows20261217.slug}/`, date: meadows20261217.slug.slice(-10) },
+];
+
+const print = [
+  { title: "Table banner", use: "Front of a 6 ft table", img: "valencia-table-banner-strong-preview.png", hash: "#table-banner" },
+  { title: "Standing banners", use: "33 × 81 in, three audiences", img: "valencia-banner-patients-care-preview.png", hash: "" },
+  { title: "Table sign", use: "Letter size, with the sign-up QR code", img: "valencia-table-sign-letter-preview.png", hash: "#table-sign" },
+  { title: "Tabletop sheet", use: "Letter size", img: "valencia-tabletop-sheet-letter-preview.png", hash: "#tabletop-sheet" },
 ];
 ---
 
-<Kiosk title="Admin | Valencia Health & Wellness">
-  <div class="awrap">
-    <div class="atop">
-      <div class="kbrand">
-        <img src="/assets/brand/valencia-health-wellness-icon.png" alt="" width="56" height="56" />
-        <span class="label">Valencia Health &amp; Wellness · Admin</span>
-      </div>
-      <a class="asignout" href="/logout">Sign out</a>
-    </div>
-    <h1>Admin</h1>
-    <p class="askhelp">Private pages for Bruce. Don’t share this address or the password.</p>
-    <ul class="acards">
-      {sections.map((s) => (
-        <li><a href={s.href}><strong>{s.title}</strong><span>{s.text}</span></a></li>
-      ))}
-    </ul>
-  </div>
-</Kiosk>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Home | Admin | Valencia Health &amp; Wellness</title>
+    <link rel="icon" type="image/png" href="/assets/brand/valencia-health-wellness-icon.png" />
+    <link rel="apple-touch-icon" href="/assets/brand/valencia-health-wellness-icon.png" />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <link rel="stylesheet" href={`/assets/admin/admin.css?v=${css}`} />
+  </head>
+  <body class="admin">
+    <AdminNav current="home" />
+    <main class="main">
+      <header class="head">
+        <div>
+          <h1 id="hello">Welcome back</h1>
+          <p class="sub" id="headline" role="status">Getting your latest sign-ups…</p>
+        </div>
+        <a class="btn btn-primary" href="/admin/signups">See all sign-ups</a>
+      </header>
 
-<style>
-  .awrap { width: min(760px, 100%); margin: 0 auto; padding: 32px 16px 64px; }
-  .atop { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .asignout { font-weight: 700; color: var(--ink); padding: 10px 16px; border: 1px solid var(--hair); border-radius: 999px; text-decoration: none; }
-  .asignout:hover { border-color: var(--ink); }
-  .awrap h1 { font-size: clamp(32px, 5vw, 44px); line-height: 1.1; }
-  .acards { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 12px; }
-  .acards a { display: block; padding: 18px 20px; border: 1px solid var(--hair); border-radius: 16px; text-decoration: none; color: var(--ink); }
-  .acards a:hover { border-color: var(--ink); }
-  .acards strong { display: block; font-size: 20px; }
-  .acards span { display: block; margin-top: 4px; color: var(--grey); }
-</style>
+      <div class="cols" id="live">
+        <section class="panel" aria-labelledby="latest-h">
+          <h2 id="latest-h">Latest sign-ups</h2>
+          <ul class="people" id="latest"><li class="note">Loading…</li></ul>
+        </section>
+
+        <section class="panel" aria-labelledby="from-h">
+          <h2 id="from-h">Where they came from</h2>
+          <ul class="sources" id="sources"><li class="note">Loading…</li></ul>
+        </section>
+      </div>
+
+      <section class="block" id="share" aria-labelledby="share-h">
+        <h2 id="share-h">Links to share</h2>
+        <ul class="rows">
+          {share.map((s) => (
+            <li data-date={s.date}>
+              <div class="row-text">
+                <strong>{s.title}<span class="badge" hidden>Ended</span></strong>
+                <span>{s.use}</span>
+              </div>
+              <div class="row-do">
+                <button class="btn copy" type="button" data-url={www + s.path} aria-label={`Copy the link: ${s.title}`}>Copy link</button>
+                <a class="btn" href={www + s.path} target="_blank" rel="noopener" aria-label={`Open: ${s.title}`}>Open</a>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="block" id="print" aria-labelledby="print-h">
+        <div class="panel-head">
+          <h2 id="print-h">Print files</h2>
+          <a class="link" href={`${www}/banner/`} target="_blank" rel="noopener">See every version</a>
+        </div>
+        <ul class="prints">
+          {print.map((p) => (
+            <li>
+              <a href={`${www}/banner/${p.hash}`} target="_blank" rel="noopener">
+                <span class="thumb"><img src={`${www}/banner/${p.img}`} alt="" loading="lazy" /></span>
+                <strong>{p.title}</strong>
+                <span>{p.use}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
+
+    <script is:inline>
+      (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        // Everything from the sign-ups goes in as text, never as HTML.
+        function el(tag, cls, text) {
+          var n = document.createElement(tag);
+          if (cls) n.className = cls;
+          if (text !== undefined) n.textContent = text;
+          return n;
+        }
+        function count(n, one, many) { return n + " " + (n === 1 ? one : many); }
+        function ago(iso) {
+          var d = new Date(iso);
+          if (isNaN(d)) return "";
+          var day = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()); };
+          var days = Math.round((day(new Date()) - day(d)) / 864e5);
+          var time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+          if (days <= 0) return "Today, " + time;
+          if (days === 1) return "Yesterday, " + time;
+          return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+        }
+
+        var hour = new Date().getHours();
+        var hello = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+        $("hello").textContent = hello;
+
+        document.querySelectorAll("[data-date]").forEach(function (li) {
+          if (new Date(li.dataset.date + "T23:59:59") < new Date()) li.querySelector(".badge").hidden = false;
+        });
+
+        document.querySelectorAll(".copy").forEach(function (b) {
+          var timer;
+          b.addEventListener("click", function () {
+            var done = function (msg) {
+              b.textContent = msg;
+              clearTimeout(timer);
+              timer = setTimeout(function () { b.textContent = "Copy link"; }, 2000);
+            };
+            if (!navigator.clipboard) return window.prompt("Copy this link:", b.dataset.url);
+            navigator.clipboard.writeText(b.dataset.url).then(function () { done("Copied"); }, function () { done("Couldn’t copy"); });
+          });
+        });
+
+        function person(p) {
+          var li = el("li");
+          var who = el("div", "who");
+          who.append(el("strong", "", p.name), el("span", "", p.source + (p.note ? " · " + p.note : "")));
+          var act = el("div", "act");
+          if (p.phone) {
+            var tel = el("a", "btn", "Call");
+            tel.href = "tel:" + p.phone.replace(/[^\d+]/g, "");
+            tel.setAttribute("aria-label", "Call " + p.name);
+            act.append(tel);
+          }
+          if (p.email) {
+            var mail = el("a", "btn", "Email");
+            mail.href = "mailto:" + p.email;
+            mail.setAttribute("aria-label", "Email " + p.name);
+            act.append(mail);
+          }
+          li.append(who, el("time", "when", ago(p.at)), act);
+          return li;
+        }
+
+        function source(s, max) {
+          var li = el("li");
+          var a = el("a");
+          a.href = s.href;
+          var top = el("span", "src-top");
+          top.append(el("strong", "", s.label), el("b", "", String(s.n)));
+          var bar = el("span", "bar");
+          var fill = el("i");
+          fill.style.width = (max ? (s.n / max) * 100 : 0) + "%";
+          bar.append(fill);
+          a.append(top, bar, el("span", "src-new", s.week ? s.week + " new this week" : "None this week"));
+          li.append(a);
+          return li;
+        }
+
+        function fail() {
+          $("headline").textContent = "Your sign-ups didn’t load.";
+          $("latest").replaceChildren(el("li", "note", "Refresh the page to try again. If it keeps happening, call or text Justin."));
+          $("sources").replaceChildren(el("li", "note", "Nothing to show yet."));
+        }
+
+        fetch("/admin/signups?view=summary", { headers: { Accept: "application/json" }, credentials: "same-origin" })
+          .then(function (r) {
+            // Signed out since the page opened: the sign-in check answers with the sign-in page.
+            if (r.redirected && new URL(r.url).pathname === "/login") {
+              location.href = "/login?next=/admin/";
+              return null;
+            }
+            if (!r.ok) throw new Error(r.status);
+            return r.json();
+          })
+          .then(function (d) {
+            if (!d) return;
+            $("hello").textContent = hello + ", " + d.user;
+            $("headline").textContent = d.total
+              ? (d.week ? count(d.week, "new sign-up", "new sign-ups") : "No new sign-ups") + " in the last 7 days. " + d.total + " in all."
+              : "No sign-ups yet. Share a link below to get your first one.";
+            $("latest").replaceChildren.apply($("latest"), d.recent.length ? d.recent.map(person) : [el("li", "note", "New sign-ups will show here, with buttons to call or email each person.")]);
+            var max = Math.max.apply(null, d.sources.map(function (s) { return s.n; }));
+            $("sources").replaceChildren.apply($("sources"), d.sources.map(function (s) { return source(s, max); }));
+          })
+          .catch(fail);
+      })();
+    </script>
+  </body>
+</html>

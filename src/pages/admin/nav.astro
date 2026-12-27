@@ -1,0 +1,10 @@
+---
+/**
+ * The admin sidebar on its own, with no page around it, so public/api/admin-signups.php can print the
+ * same menu the home page has. Built to /admin/nav/index.html; behind the admin sign-in like the rest.
+ */
+import AdminNav from "../../components/AdminNav.astro";
+export const partial = true;
+---
+
+<AdminNav />
