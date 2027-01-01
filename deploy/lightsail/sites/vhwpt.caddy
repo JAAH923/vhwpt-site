@@ -165,7 +165,18 @@
 	handle @claude {
 		# The app sends its own noindex.
 		header Strict-Transport-Security "max-age=31536000"
-		request_body {
+		# Files he adds to an email come in at /claude/files (the app stops at 18 MB and checks the
+		# link first), and /claude/mcp carries the email text. Everything else is small forms.
+		@claudeFiles path /claude/files
+		request_body @claudeFiles {
+			max_size 20MB
+		}
+		@claudeMcp path /claude/mcp
+		request_body @claudeMcp {
+			max_size 1MB
+		}
+		@claudeForms not path /claude/files /claude/mcp
+		request_body @claudeForms {
 			max_size 64KB
 		}
 		reverse_proxy 127.0.0.1:8471 {
